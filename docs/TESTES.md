@@ -22,9 +22,28 @@
 - [ ] Interação manual no Wokwi: apertar o botão de chuva (GPIO27) até passar do limiar e ver o LED vermelho; LED azul fixo com MQTT ok.
 - [ ] `docker-compose.yml` e `docker-compose.ipv6.yml` (Docker Desktop não subiu na máquina de teste).
 - [ ] Mosquitto real (o teste IPv6 usou o broker Python `amqtt` como substituto).
-- [ ] **Montagem na protoboard do DevKit** (DHT22, botão e LED de alerta; ver `schematics/LIGACOES.md`).
+- [ ] **Montagem na protoboard do DevKit** (potenciômetro, botão, LED de alerta, semáforo e tela LCD; ver `schematics/LIGACOES.md`).
+- [ ] Sensor DHT22 real (o kit do grupo ainda não tem; env `devkit_dht` pronto).
 - [ ] **Placa física na rede**: Wi-Fi, MQTT com o broker local e IPv6 (`WiFi.enableIpV6()`).
 - [ ] Semáforo RGB por nível de risco (pinos R/G da placa ainda sem confirmação).
+
+## Problemas abertos na montagem (29/11, placa nova ESP32 DevKit V1 USB-C)
+Teste de bancada em passos (programa separado, fora do repo). Resultado:
+- [x] Placa nova grava e roda (o problema antigo era a placa e o cabo só de carga).
+- [x] Tela LCD encontrada no I2C (0x27) e escrevendo.
+- [ ] **DHT11 não responde.** Diagnóstico no pino de dados (GPIO32): a linha fica em nível alto (resistor de 10 kΩ ok), mas o sensor não responde ao pedido de leitura (0 transições em 6 ms; o normal são ~80). Suspeitas: perna mal encaixada, sensor de costas, fio do − ou ponte entre trilhos solta, ou sensor com defeito.
+- [ ] **Potenciômetro com valor pulando sozinho** (0 ↔ 20 mm sem mexer): pino GPIO34 "solto" (fio fora da perna do meio ou mau contato). O firmware agora marca `pluviometro: instavel`.
+- [ ] LEDs do semáforo: tipo de LED ainda não confirmado (o LED transparente de 2 pernas parece trocar de cor sozinho, o que não serve para semáforo).
+
+**O sistema não depende do hardware estar 100%:** a placa envia a leitura mesmo com peça em erro, e o dashboard mostra qual peça falhou (ver `PROTOCOLO_MQTT.md`, "Estado das peças").
+
+## Validado em 29/11 (sem a placa, com o simulador)
+- [x] Firmware com estado das peças compila nos 4 ambientes (`wokwi`, `wisdom`, `wisdom_pot`, `devkit`).
+- [x] Backend: 17 testes passando (inclui erro de sensor, eventos só na mudança, banco antigo ganhando as colunas novas e avisos por Telegram/e-mail só na mudança de estado, com envio simulado).
+- [x] Ponta a ponta local (broker `amqtt` + backend + `simulate_station.py --falha dht11`):
+  - dashboard mostra "Sensor DHT11: erro: não encontrado", temperatura/umidade "erro" e semáforo em amarelo piscando;
+  - com o sensor "consertado", tudo volta a "funcionando" e aparece o evento `sensor_ok`;
+  - com a estação desligada, aparece "Estação sem enviar dados há X s" e o status `offline`.
 
 ## Medições para o relatório
 | Métrica | Como medir |

@@ -60,7 +60,7 @@ O GitHub Actions roda os testes do backend e compila todos os ambientes do firmw
 
 | Ambiente | Placa | Gravar |
 |---|---|---|
-| `devkit` | ESP32 DevKit na protoboard (placa do grupo), ligação em `schematics/LIGACOES.md` | `pio run -e devkit -t upload` |
+| `devkit` | ESP32 DevKit na protoboard (placa do grupo): DHT11 mede T/UR, potenciômetro simula o pluviômetro, semáforo de 3 LEDs e tela LCD. Ligação em `schematics/LIGACOES.md` | `pio run -e devkit -t upload` |
 | `wisdom` | BlackBoard Wisdom com sensor HTU21D | `pio run -e wisdom -t upload` |
 | `wisdom_pot` | BlackBoard Wisdom sem sensor (deslizante simula T/UR) | `pio run -e wisdom_pot -t upload` |
 | `wokwi` | Simulação | `pio run -e wokwi` |
