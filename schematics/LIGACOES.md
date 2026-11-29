@@ -29,13 +29,22 @@ LED RGB do kit na protoboard, um resistor por canal: R = GPIO25, G = GPIO26, B =
 | Temp/UR | 32 | DHT22 |
 
 ## ESP32 DevKit (placa do grupo, env `devkit`)
-Mesma ligação do Wokwi na protoboard, exceto o LED de link, que usa o LED azul da própria placa.
 | Função | GPIO | Ligação |
 |---|---|---|
-| LED alerta | 4 | LED vermelho + resistor 220 Ω → GND |
+| 3,3 V para sensor e potenciômetro | 27 | GPIO27 fica em nível alto e alimenta o trilho + (a placa é larga e o pino 3V3 fica sem furinho livre na protoboard) |
+| Temperatura e umidade | 32 | DHT11: dados no GPIO32, VCC no trilho + (GPIO27), GND no GND (sensor solto de 4 pernas: resistor de 10 kΩ entre dados e +) |
+| Chuva simulada (pluviômetro) | 34 | potenciômetro: pontas no trilho + (GPIO27) e GND, pino do meio no GPIO34 (0 a 20 mm por leitura) |
+| Semáforo verde | 26 | LED RGB (cátodo comum → GND): só a perna G, resistor 47 Ω |
+| Semáforo amarelo | 25 | LED RGB: pernas R (100 Ω) e G (47 Ω) juntas no mesmo pino (vermelho + verde = amarelo) |
+| Semáforo vermelho | 33 | LED RGB: só a perna R, resistor 100 Ω |
+| Tela LCD 16x2 (módulo I2C) | 13 (SDA), 14 (SCL) | VCC no VIN/5V, GND no GND |
 | LED link MQTT | 2 | LED azul da placa (sem fio) |
-| Pluviômetro / botão | 27 | botão → GND (pull-up interno) |
-| Temp/UR | 32 | DHT22 (dados), 3V3 e GND |
+
+Semáforo e tela: verde = risco baixo; amarelo = atenção (choveu no intervalo ou ≥ 32 °C); vermelho = alto (chuva ≥ limiar ou ≥ 35 °C). A tela mostra temperatura, umidade, chuva do intervalo, nível de risco e `*` quando o MQTT está conectado.
+
+Sinais de defeito: **amarelo piscando devagar** = sensor sem resposta (3 leituras seguidas falharam ou a tarefa do sensor travou; a tela mostra `FALHA: SENSOR`). **Amarelo piscando rápido 6 vezes ao ligar** = a placa reiniciou sozinha por travamento (watchdog), erro ou queda de energia. **LED azul da placa piscando** = sem conexão MQTT; aceso fixo = conectado.
+
+Não ligar nada nos pinos RX0, TX0, D0, D12 e D15, nem nos pinos CMD/CLK/SD0–SD3 (placas de 38 pinos): são da gravação e da memória flash. Com fio neles a placa não liga (`invalid header`) nem aceita gravação.
 
 Regras: entradas analógicas só em ADC1 (GPIO32–39) por causa do Wi-Fi; pinos de boot (0, 2, 4, 5, 12, 15) pedem cuidado; HC-SR04 exige divisor 5 V→3,3 V no echo.
 Arquivo do Wokwi: `esp32-esp8266/diagram.json` (cópia em `schematics/wokwi-diagram.json`; imagem do circuito em `schematics/wokwi-circuito.png`).
