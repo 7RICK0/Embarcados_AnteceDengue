@@ -93,3 +93,88 @@ def test_health_reports_ip_family():
     with TestClient(main.app) as c:
         h = c.get("/api/health").json()
         assert h["ok"] is True and "ip" in h and h["ip"] is None   # MQTT desligado nos testes
+
+
+def test_sensor_error_reported_and_logged():
+    # placa com o DHT11 sem resposta: T/UR nulos, mas a leitura chega com o estado das peças
+    r = pub("rec01", "telemetry", {"temperature_c": None, "relative_humidity": None, "rainfall_mm": 3,
+                                   "sensors": {"dht11": "erro", "pluviometro": "ok", "lcd": "ok"},
+                                   "fault": True, "uptime_s": 42})
+    assert r["fault"] is True and r["sensors"]["dht11"] == "erro" and r["alert"] == []
+    pub("rec01", "telemetry", {"rainfall_mm": 0, "sensors": {"dht11": "erro", "pluviometro": "ok", "lcd": "ok"}})
+    pub("rec01", "telemetry", {"temperature_c": 27, "relative_humidity": 60, "rainfall_mm": 0,
+                               "sensors": {"dht11": "ok", "pluviometro": "ok", "lcd": "ok"}})
+    with TestClient(main.app) as c:
+        kinds = [(e["kind"], e["detail"]) for e in reversed(c.get("/api/events").json())]
+        assert kinds == [("sensor_erro", "dht11: erro"), ("sensor_ok", "dht11: ok")]   # só nas mudanças
+        st = c.get("/api/stations").json()[0]
+        assert st["sensors"]["dht11"] == "ok" and st["fault"] is False
+        hist = c.get("/api/telemetry", params={"station": "rec01"}).json()
+        assert hist[0]["fault"] is True and hist[0]["temperature_c"] is None and hist[0]["uptime_s"] == 42
+
+
+def test_sensors_field_sanitized():
+    r = pub("rec01", "telemetry", {"rainfall_mm": 0, "sensors": {"lcd": "ausente", "x": 5, "y" * 50: "z" * 50}})
+    assert r["sensors"] == {"lcd": "ausente", "y" * 24: "z" * 16} and r["fault"] is True
+    assert pub("rec02", "telemetry", {"rainfall_mm": 0, "sensors": "lixo"})["sensors"] == {}
+
+
+def test_old_database_gets_new_columns(tmp_path):
+    import sqlite3
+    db = str(tmp_path / "old.db")
+    old = sqlite3.connect(db)
+    old.execute("CREATE TABLE telemetry(id INTEGER PRIMARY KEY AUTOINCREMENT, station_id TEXT NOT NULL, ts INTEGER "
+                "NOT NULL, recv_ts INTEGER NOT NULL, temperature_c REAL, relative_humidity REAL, rainfall_mm REAL, "
+                "battery_voltage REAL, latitude REAL, longitude REAL, alert INTEGER DEFAULT 0)")
+    old.commit(); old.close()
+    main.init_db(db)
+    assert pub("rec01", "telemetry", {"rainfall_mm": 1, "sensors": {"dht11": "ok"}})["fault"] is False
+    main._db.close()
+
+
+@pytest.fixture
+def avisos(monkeypatch):
+    """Telegram de mentira: guarda as mensagens em vez de mandar (sem internet nos testes)."""
+    import notify
+    caixa = []
+    monkeypatch.setenv("TELEGRAM_TOKEN", "x")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "1")
+    monkeypatch.setitem(notify.SENDERS, "telegram", caixa.append)
+    monkeypatch.setattr(notify.threading, "Thread",
+                        lambda target, args, daemon: type("T", (), {"start": lambda s: target(*args)})())
+    notify.reset()
+    return caixa
+
+
+def test_notify_only_on_changes(avisos):
+    pub("rec01", "telemetry", {"rainfall_mm": 12, "temperature_c": 28})   # começa o alerta
+    pub("rec01", "telemetry", {"rainfall_mm": 15, "temperature_c": 28})   # continua: não repete
+    pub("rec01", "telemetry", {"rainfall_mm": 0, "temperature_c": 28})    # acabou
+    assert len(avisos) == 2
+    assert "RISCO ALTO" in avisos[0] and "12 mm" in avisos[0] and "Estação rec01" in avisos[0]
+    assert "encerrado" in avisos[1]
+
+
+def test_notify_sensor_and_status(avisos):
+    pub("rec01", "status", "online")                                       # primeira vez: sem aviso
+    pub("rec01", "telemetry", {"rainfall_mm": 0, "sensors": {"dht11": "erro"}})
+    pub("rec01", "telemetry", {"rainfall_mm": 0, "sensors": {"dht11": "erro"}})
+    pub("rec01", "status", "offline")
+    assert avisos == [avisos[0], avisos[1]] and "DHT11 parou de responder" in avisos[0] and "desconectou" in avisos[1]
+
+
+def test_notify_cooldown(avisos):
+    import notify
+    assert notify.send("rec01", "x", "a") is True
+    assert notify.send("rec01", "x", "b") is False          # mesmo aviso em menos de 5 min: segura
+    assert notify.send("rec01", "x", "c", force=True) is True
+
+
+def test_notify_off_without_config(monkeypatch):
+    import notify
+    monkeypatch.delenv("TELEGRAM_TOKEN", raising=False)
+    monkeypatch.delenv("SMTP_HOST", raising=False)
+    assert notify.channels() == [] and notify.send("rec01", "x", "a") is False
+    with TestClient(main.app) as c:
+        assert c.get("/api/health").json()["notify"] == []
+        assert c.post("/api/notify/test").status_code == 400

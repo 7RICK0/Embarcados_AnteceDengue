@@ -2,6 +2,7 @@
 
   python simulate_station.py --host localhost --station rec02 --interval 5
   IPv6:  python simulate_station.py --host ::1 --station rec02      (ou o IPv6 do PC com o broker)
+  Defeito: python simulate_station.py --falha dht11      (também: pluviometro, lcd; pode repetir)
 """
 import argparse
 import json
@@ -25,9 +26,12 @@ def main():
     ap.add_argument("--lat", type=float, default=-8.0476)
     ap.add_argument("--lon", type=float, default=-34.877)
     ap.add_argument("--count", type=int, default=0, help="0 = infinito")
+    ap.add_argument("--falha", action="append", default=[], choices=["dht11", "pluviometro", "lcd"],
+                    help="simula peça com defeito (igual ao que a placa real manda)")
     a = ap.parse_args()
 
     cfg = {"interval_s": a.interval, "rain_alert_mm": 10.0, "led": False}
+    pedido = {"restart": False}
     base = f"{ROOT}/{a.station}"
     c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"sim-{a.station}")
     if a.user:
@@ -45,13 +49,16 @@ def main():
             cfg.update({k: d[k] for k in ("led", "interval_s", "rain_alert_mm") if k in d})
             cl.publish(f"{base}/ack", json.dumps({"applied": d, "cfg": cfg}), qos=1)
             print("cmd aplicado:", cfg)
+            if d.get("restart") is True:
+                pedido["restart"] = True
         except ValueError:
             pass
 
     c.on_connect, c.on_message = on_connect, on_message
     c.connect(a.host, a.port, 30)
     c.loop_start()
-    n, rain_total = 0, 0.0
+    n, t0 = 0, time.time()
+    falha = set(a.falha)
     try:
         while a.count == 0 or n < a.count:
             t = time.time()
@@ -62,10 +69,27 @@ def main():
                 "temperature_c": round(28 + 5 * math.sin(t / 600) + random.uniform(-.3, .3), 2),
                 "relative_humidity": round(70 + 15 * math.cos(t / 600) + random.uniform(-1, 1), 1),
                 "rainfall_mm": rain, "battery_voltage": round(3.9 - n * 0.0005, 3),
+                "sensors": {"dht11": "erro" if "dht11" in falha else "ok",
+                            "pluviometro": "instavel" if "pluviometro" in falha else "ok",
+                            "lcd": "ausente" if "lcd" in falha else "ok"},
+                "fault": "dht11" in falha and n >= 2,   # placa entra em modo falha após 3 leituras ruins
+                "uptime_s": int(t - t0),
             }
+            if "dht11" in falha:
+                payload["temperature_c"] = payload["relative_humidity"] = None
             c.publish(f"{base}/telemetry", json.dumps(payload), qos=1)
             n += 1
-            time.sleep(cfg["interval_s"])
+            fim = time.time() + cfg["interval_s"]
+            while time.time() < fim and not pedido["restart"]:
+                time.sleep(0.1)
+            if pedido["restart"]:   # igual à placa: avisa offline, some uns segundos e volta com config padrão
+                print("reiniciando (pedido do dashboard)")
+                c.publish(f"{base}/status", "offline", qos=1, retain=True).wait_for_publish(2)
+                c.disconnect(); c.loop_stop()
+                time.sleep(4)
+                cfg.update({"interval_s": a.interval, "rain_alert_mm": 10.0, "led": False})
+                pedido["restart"], n, t0 = False, 0, time.time()
+                c.connect(a.host, a.port, 30); c.loop_start()
     except KeyboardInterrupt:
         pass
     c.publish(f"{base}/status", "offline", qos=1, retain=True).wait_for_publish(2)
