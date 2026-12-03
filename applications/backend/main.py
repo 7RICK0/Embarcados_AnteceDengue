@@ -347,14 +347,15 @@ def broker_ip_family():
 @app.get("/api/health")
 def health():
     return {"ok": True, "mqtt": bool(_mqtt and _mqtt.is_connected()), "ip": broker_ip_family(),
-            "notify": notify.channels(), "notify_error": notify.last_error}
+            "notify": notify.channels(), "notify_error": notify.last_error,
+            "ntfy_topic": os.getenv("NTFY_TOPIC") or None}
 
 
 @app.post("/api/notify/test")
 def notify_test():
-    """Manda uma mensagem de teste pelos canais configurados (Telegram/e-mail)."""
+    """Manda uma mensagem de teste pelos canais configurados (ntfy/Telegram/e-mail)."""
     if not notify.channels():
-        raise HTTPException(400, "nenhum canal configurado (TELEGRAM_TOKEN/TELEGRAM_CHAT_ID no .env)")
+        raise HTTPException(400, "nenhum canal configurado (NTFY_TOPIC, TELEGRAM_TOKEN/TELEGRAM_CHAT_ID ou SMTP no .env)")
     notify.send("teste", "teste", "🔔 Teste do AnteceDengue: os avisos estão chegando.", force=True)
     return {"sent": notify.channels()}
 

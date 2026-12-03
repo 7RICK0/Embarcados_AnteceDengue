@@ -3,6 +3,9 @@ import os
 
 os.environ["DISABLE_MQTT"] = "1"
 os.environ["DB_PATH"] = ":memory:"
+# os testes não usam os avisos configurados no .env deste PC (vazio = desligado)
+for _k in ("NTFY_TOPIC", "TELEGRAM_TOKEN", "TELEGRAM_CHAT_ID", "SMTP_HOST", "ALERT_EMAIL_TO"):
+    os.environ[_k] = ""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -174,6 +177,7 @@ def test_notify_off_without_config(monkeypatch):
     import notify
     monkeypatch.delenv("TELEGRAM_TOKEN", raising=False)
     monkeypatch.delenv("SMTP_HOST", raising=False)
+    monkeypatch.delenv("NTFY_TOPIC", raising=False)
     assert notify.channels() == [] and notify.send("rec01", "x", "a") is False
     with TestClient(main.app) as c:
         assert c.get("/api/health").json()["notify"] == []
@@ -253,3 +257,27 @@ def test_board_ip_version_saved():
 def test_beacon_message_carries_ipv6():
     assert main.beacon_message(1883, []) == b"antecedengue-broker 1883"
     assert main.beacon_message(1883, ["fe80::1", "2804::5"]) == b"antecedengue-broker 1883 fe80::1,2804::5"
+
+
+def test_ntfy_channel_posts_text(monkeypatch):
+    import notify
+    for k in ("TELEGRAM_TOKEN", "TELEGRAM_CHAT_ID", "SMTP_HOST", "ALERT_EMAIL_TO"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("NTFY_TOPIC", "canal teste")
+    assert notify.channels() == ["ntfy"]
+    enviados = []
+
+    class Resp:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def falso_urlopen(req, timeout):
+        enviados.append((req.full_url, req.data.decode(), req.get_header("Priority")))
+        return Resp()
+
+    monkeypatch.setattr(notify.urllib.request, "urlopen", falso_urlopen)
+    notify._ntfy("🚨 Risco para a dengue: chuva forte.")
+    assert enviados == [("https://ntfy.sh/canal%20teste", "🚨 Risco para a dengue: chuva forte.", "high")]
+    with TestClient(main.app) as c:
+        assert c.get("/api/health").json()["ntfy_topic"] == "canal teste"

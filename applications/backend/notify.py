@@ -1,6 +1,8 @@
 """Avisos fora do painel (bônus do edital: alertas por app de mensagem / e-mail).
 
 Liga sozinho se as variáveis existirem (no ambiente ou no arquivo applications/backend/.env):
+  ntfy:     NTFY_TOPIC (nome do canal; no celular, app "ntfy" > assinar esse nome). Sem conta e sem token.
+            NTFY_SERVER muda o servidor (padrão https://ntfy.sh)
   Telegram: TELEGRAM_TOKEN (do @BotFather) e TELEGRAM_CHAT_ID (quem recebe)
   E-mail:   SMTP_HOST, SMTP_PORT (587), SMTP_USER, SMTP_PASS, ALERT_EMAIL_TO
 Só avisa quando algo MUDA (começou/acabou alerta, peça quebrou/voltou, estação caiu/voltou),
@@ -28,11 +30,29 @@ def _cfg(name, default=None):
 
 def channels() -> list:
     out = []
+    if _cfg("NTFY_TOPIC"):
+        out.append("ntfy")
     if _cfg("TELEGRAM_TOKEN") and _cfg("TELEGRAM_CHAT_ID"):
         out.append("telegram")
     if _cfg("SMTP_HOST") and _cfg("ALERT_EMAIL_TO"):
         out.append("email")
     return out
+
+
+def ntfy_url() -> str | None:
+    t = _cfg("NTFY_TOPIC")
+    return f"{_cfg('NTFY_SERVER', 'https://ntfy.sh').rstrip('/')}/{urllib.parse.quote(t)}" if t else None
+
+
+def _ntfy(text: str):
+    """Notificação no celular pelo app ntfy (o servidor só faz um POST com o texto)."""
+    alerta = text.startswith(("🚨", "❌", "⚠️", "🔌 Estação desconectou"))
+    req = urllib.request.Request(ntfy_url(), data=text.encode("utf-8"), headers={
+        "Title": "AnteceDengue", "Priority": "high" if alerta else "default",
+        "Tags": "mosquito" if alerta else "white_check_mark"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        if r.status != 200:
+            raise RuntimeError(f"ntfy respondeu {r.status}")
 
 
 def _telegram(text: str):
@@ -56,7 +76,7 @@ def _email(text: str):
         s.send_message(msg)
 
 
-SENDERS = {"telegram": _telegram, "email": _email}
+SENDERS = {"ntfy": _ntfy, "telegram": _telegram, "email": _email}
 
 
 def _deliver(text: str):

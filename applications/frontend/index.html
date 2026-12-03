@@ -501,9 +501,10 @@ function connect(){
     else if(m.type=='ack'){if(m.station_id==cur){try{const a=JSON.parse(m.data);learnCfg(a.cfg||a)}catch(_){}renderAll()}loadEvents()}};
 }
 async function loadHealth(){try{const h=await j('/api/health');ipServ=h.ip||(h.mqtt?'IP ?':null);showIp();
-  const ch=(h.notify||[]).map(c=>c=='telegram'?'Telegram':'e-mail');
-  $('nt').textContent=ch.length?`Ativo: ${ch.join(' e ')}. Avisa quando o risco fica alto, uma peça quebra ou a estação cai.`+(h.notify_error?` Último erro: ${h.notify_error}`:'')
-    :'Não configurado (falta o bot do Telegram no arquivo .env do servidor).'}
+  const ch=(h.notify||[]).map(c=>c=='telegram'?'Telegram':c=='ntfy'?'app ntfy':'e-mail');
+  $('nt').textContent=ch.length?`Ativo: ${ch.join(' e ')}. Avisa quando começa ou acaba o risco, uma peça quebra ou a estação cai.`
+      +(h.ntfy_topic?` No celular: app "ntfy" → assinar o canal "${h.ntfy_topic}".`:'')+(h.notify_error?` Último erro: ${h.notify_error}`:'')
+    :'Não configurado (falta NTFY_TOPIC ou o bot do Telegram no arquivo .env do servidor).'}
   catch(_){ipServ=null;$('ip').className='pill bad';$('ip').lastElementChild.textContent='servidor fora'}}
 async function testNotify(){try{const r=await j('/api/notify/test',{method:'POST'});toast('Aviso de teste enviado por '+r.sent.join(' e ')+'. Confira o celular.')}
   catch(e){toast('Avisos não configurados ainda.')}}
