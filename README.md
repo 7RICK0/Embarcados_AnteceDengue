@@ -14,7 +14,7 @@ ESP32 (sensores + atuadores) --MQTT--> Mosquitto --> Backend FastAPI (SQLite) --
 | Nome | GitHub | Papel |
 |---|---|---|
 | Artur Souto Maior Pifano Montalvão | [ArturSouto](https://github.com/ArturSouto) | Montagem física na protoboard e testes do circuito |
-| Eduardo Roma | | Relatório técnico (modelo CSBC) e esquemáticos |
+| Eduardo Roma | [Duduroma](https://github.com/Duduroma) | Relatório técnico (modelo CSBC) e esquemáticos |
 | Erick Acioli Belo (representante) | [7RICK0](https://github.com/7RICK0) | Coordenação e repositório; firmware (FreeRTOS e MQTT), back-end, dashboard, integração, IPv6 e CI |
 | Lui Manso | [Luivazmanso7](https://github.com/luivazmanso7) | Testes e medições (latência e perda em IPv4/IPv6) e calibração do pluviômetro |
 | Rodrigo Lucena | | Semáforo de risco (LED RGB) e apresentação na Mostra |
