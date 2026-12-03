@@ -7,6 +7,7 @@
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <time.h>
+#include <Preferences.h>   // guarda "ativa/desativada" na memória da placa (sobrevive a desligar)
 #include <esp_task_wdt.h>
 #include "driver/gpio.h"
 #include "secrets.h"   // antes do config.h: pode definir MQTT_HOST (IP do broker na rede de casa)
@@ -64,7 +65,10 @@ static volatile bool rainOk = true;    // potenciômetro com leitura estável
 
 // Estação ativa: liga desativada (não mede, não envia, tela "desativado", semáforo apagado)
 // e é ativada pelo dashboard ({"ativo":true} no tópico cmd). Continua conectada para ouvir o comando.
-static volatile bool ativo = LIGA_ATIVA;   // config.h: só o env devkit liga desativado
+// Depois de ligar, a placa volta como estava: se estava ativa quando perdeu energia, continua ativa.
+// LIGA_ATIVA (config.h) só vale na primeira vez, com a memória vazia.
+static volatile bool ativo = LIGA_ATIVA;
+static Preferences prefs;
 static volatile uint32_t ativadoEmMs = 0;   // para a tela mostrar "ativado" por alguns segundos
 
 // Modo falha (igual semáforo de rua com defeito: amarelo piscando).
@@ -195,6 +199,8 @@ static void publishAck() {
   xSemaphoreTake(cfgMutex, portMAX_DELAY);
   d["interval_s"] = cfg.interval_s; d["rain_alert_mm"] = cfg.rain_alert; d["led"] = cfg.led;
   d["ativo"] = (bool)ativo;
+  // limites de temperatura do semáforo: o servidor e o painel usam estes (um lugar só para mudar: config.h)
+  d["temp_atencao_c"] = TEMP_ATENCAO_C; d["temp_alerta_c"] = TEMP_ALERTA_C;
   xSemaphoreGive(cfgMutex);
   char b[200];
   size_t n = serializeJson(d, b, sizeof b);
@@ -216,6 +222,7 @@ static void onMsg(char *topic, byte *payload, unsigned len) {
       lastSensorOkMs = millis(); sensorFails = 0;
       ativadoEmMs = millis();
     }
+    if (a != ativo) prefs.putBool("ativo", a);   // grava só quando muda (poupa a memória flash)
     ativo = a;
     Serial.println(a ? "[cmd] estacao ativada" : "[cmd] estacao desativada");
   }
@@ -537,6 +544,9 @@ void taskDisplay(void *) {
 
 void setup() {
   Serial.begin(115200);
+  prefs.begin("antecedengue", false);
+  ativo = prefs.getBool("ativo", LIGA_ATIVA);
+  if (ativo) ativadoEmMs = millis();
 #if PIN_3V3_AUX >= 0
   pinMode(PIN_3V3_AUX, OUTPUT);
   digitalWrite(PIN_3V3_AUX, HIGH);   // alimenta DHT11 e potenciômetro pelo trilho +

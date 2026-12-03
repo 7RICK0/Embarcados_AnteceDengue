@@ -67,6 +67,6 @@
 #define RAIN_DEBOUNCE_MS     50
 #define QUEUE_LEN            30     // buffer offline (~5 min a 10 s)
 #define WDT_TIMEOUT_S        30
-// Limiares do semáforo (provisórios; o alerta de calor segue o TEMP_ALERT_C do backend)
+// Limiares do semáforo. Valem para tudo: a placa manda no "ack" e o servidor e o painel passam a usar os mesmos
 #define TEMP_ATENCAO_C       32.0f
 #define TEMP_ALERTA_C        35.0f

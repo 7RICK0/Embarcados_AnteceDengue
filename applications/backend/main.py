@@ -53,6 +53,7 @@ _loop = None
 _mqtt = None
 _status: dict = {}  # station_id -> "online"/"offline"
 _rain_alert: dict = {}  # station_id -> limiar de chuva efetivo informado pela placa no ack
+_temp_alert: dict = {}  # station_id -> limite de calor (temp_alerta_c) informado pela placa no ack
 _sensors: dict = {}  # station_id -> {"dht11": "ok"|"erro", ...} da última telemetria (para eventos de mudança)
 _alerting: dict = {}  # station_id -> estava em alerta na leitura anterior (aviso só no começo/fim)
 SENSOR_OK = "ok"
@@ -81,6 +82,7 @@ def init_db(path=None):
             _db.execute(f"ALTER TABLE telemetry ADD COLUMN {col} {typ}")
     _db.commit()
     _rain_alert.clear()
+    _temp_alert.clear()
     _sensors.clear()
     _alerting.clear()
     for r in _db.execute("SELECT station_id, detail FROM events WHERE kind='ack' ORDER BY id"):
@@ -99,13 +101,16 @@ def learn_rain_alert(station: str, text: str):
     v = cfg.get("rain_alert_mm")
     if isinstance(v, (int, float)) and not isinstance(v, bool):
         _rain_alert[station] = float(v)
+    t = cfg.get("temp_alerta_c")   # a placa é a fonte dos limites (config.h); TEMP_ALERT_C fica como padrão
+    if isinstance(t, (int, float)) and not isinstance(t, bool):
+        _temp_alert[station] = float(t)
 
 
 def compute_alert(d: dict, station: str | None = None) -> list:
     reasons = []
     if (d.get("rainfall_mm") or 0) >= _rain_alert.get(station, RAIN_ALERT_MM):
         reasons.append("chuva")
-    if (d.get("temperature_c") or 0) >= TEMP_ALERT_C:
+    if (d.get("temperature_c") or 0) >= _temp_alert.get(station, TEMP_ALERT_C):
         reasons.append("calor")
     return reasons
 
@@ -139,7 +144,8 @@ def alert_message(station: str, d: dict, reasons: list):
             partes.append(f"chuva de {d.get('rainfall_mm')} mm na última leitura "
                           f"(limite {_rain_alert.get(station, RAIN_ALERT_MM):g} mm)")
         if "calor" in reasons:
-            partes.append(f"temperatura de {d.get('temperature_c')} °C (limite {TEMP_ALERT_C:g} °C)")
+            partes.append(f"temperatura de {d.get('temperature_c')} °C "
+                          f"(limite {_temp_alert.get(station, TEMP_ALERT_C):g} °C)")
         notify.send(station, "alert", "🚨 Risco para a dengue (clima bom para criadouros): " + " e ".join(partes) + ".")
     elif was and not reasons:
         notify.send(station, "alert_end", "✅ Alerta encerrado: chuva e temperatura voltaram ao normal.")

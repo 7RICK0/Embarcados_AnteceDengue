@@ -281,3 +281,9 @@ def test_ntfy_channel_posts_text(monkeypatch):
     assert enviados == [("https://ntfy.sh/canal%20teste", "🚨 Risco para a dengue: chuva forte.", "high")]
     with TestClient(main.app) as c:
         assert c.get("/api/health").json()["ntfy_topic"] == "canal teste"
+
+
+def test_heat_limit_follows_board_ack():
+    assert pub("rec01", "telemetry", {"temperature_c": 34})["alert"] == []
+    pub("rec01", "ack", {"interval_s": 10, "rain_alert_mm": 10, "temp_atencao_c": 30, "temp_alerta_c": 33})
+    assert pub("rec01", "telemetry", {"temperature_c": 34})["alert"] == ["calor"]
