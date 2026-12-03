@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 640" width="980" height="640" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>AnteceDengue – circuito real (ESP32 DevKit V1, env devkit / devkit_ipv6)</title>
+  <rect width="980" height="640" fill="#ffffff"/>
+  <defs>
+    <g id="gnd"><line x1="0" y1="0" x2="0" y2="8" stroke="#111" stroke-width="2"/><line x1="-9" y1="8" x2="9" y2="8" stroke="#111" stroke-width="2"/><line x1="-6" y1="12" x2="6" y2="12" stroke="#111" stroke-width="2"/><line x1="-3" y1="16" x2="3" y2="16" stroke="#111" stroke-width="2"/></g>
+    <g id="v33"><line x1="0" y1="0" x2="0" y2="-10" stroke="#c62828" stroke-width="2"/><path d="M-8 -10 L8 -10 L0 -20 Z" fill="#c62828"/></g>
+  </defs>
+
+  <text x="24" y="30" font-size="18" font-weight="700" fill="#111">AnteceDengue – circuito real da estação (ESP32 DevKit V1, 30 pinos)</text>
+  <text x="24" y="50" fill="#555">Firmware: env devkit / devkit_ipv6 (esp32-esp8266/platformio.ini e include/config.h). Todos os fios no lado do VIN.</text>
+
+  <!-- ===== ESP32 DevKit (lado esquerdo, de cima para baixo) ===== -->
+  <rect x="600" y="70" width="190" height="500" rx="10" fill="#1f3b57" stroke="#0e2233" stroke-width="2"/>
+  <text x="695" y="300" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">ESP32</text>
+  <text x="695" y="320" fill="#cfe0ef" text-anchor="middle">DevKit V1</text>
+  <rect x="670" y="545" width="50" height="34" rx="4" fill="#9aa5ae"/><text x="695" y="598" fill="#555" text-anchor="middle">USB (notebook)</text>
+  <g fill="#fff" font-size="12">
+    <text x="612" y="104">EN</text><text x="612" y="134">VP</text><text x="612" y="164">VN</text>
+    <text x="612" y="194" font-weight="700" fill="#ffd54f">D34</text><text x="612" y="224">D35</text>
+    <text x="612" y="254" font-weight="700" fill="#ffd54f">D32</text><text x="612" y="284" font-weight="700" fill="#ffd54f">D33</text>
+    <text x="612" y="314" font-weight="700" fill="#ffd54f">D25</text><text x="612" y="344" font-weight="700" fill="#ffd54f">D26</text>
+    <text x="612" y="374" font-weight="700" fill="#ffd54f">D27</text><text x="612" y="404" font-weight="700" fill="#ffd54f">D14</text>
+    <text x="612" y="434">D12</text><text x="612" y="464" font-weight="700" fill="#ffd54f">D13</text>
+    <text x="612" y="494" font-weight="700" fill="#ffd54f">GND</text><text x="612" y="524" font-weight="700" fill="#ffd54f">VIN</text>
+  </g>
+  <g fill="#9aa5ae"><circle cx="600" cy="100" r="4"/><circle cx="600" cy="130" r="4"/><circle cx="600" cy="160" r="4"/><circle cx="600" cy="220" r="4"/><circle cx="600" cy="430" r="4"/></g>
+  <text x="800" y="104" fill="#777" font-size="12">lado direito sem uso</text>
+  <text x="800" y="122" fill="#777" font-size="12">LED azul interno (GPIO2):</text>
+  <text x="800" y="140" fill="#777" font-size="12">aceso = MQTT conectado</text>
+
+  <!-- ===== Potenciômetro (simula o pluviômetro) → D34 ===== -->
+  <rect x="40" y="80" width="150" height="72" rx="6" fill="#e0f2f1" stroke="#16968a" stroke-width="2"/>
+  <text x="115" y="106" text-anchor="middle" font-weight="700">Potenciômetro</text><text x="115" y="124" text-anchor="middle" fill="#555" font-size="12">simula a chuva (0–20 mm)</text>
+  <g font-size="11" fill="#333"><text x="196" y="92">ponta</text><text x="196" y="112">meio</text><text x="196" y="132">ponta</text></g>
+  <line x1="190" y1="95" x2="260" y2="95" stroke="#c62828" stroke-width="2"/><use href="#v33" x="260" y="95"/>
+  <polyline points="190,115 520,115 520,190 600,190" stroke="#16968a" stroke-width="2.5" fill="none"/>
+  <text x="360" y="108" fill="#16968a" font-size="12">meio → D34 (entrada analógica)</text>
+  <polyline points="190,135 240,135 240,140" stroke="#111" stroke-width="2" fill="none"/><use href="#gnd" x="240" y="140"/>
+
+  <!-- ===== DHT11 → D32, com pull-up de 10 kΩ ===== -->
+  <rect x="40" y="165" width="150" height="80" rx="6" fill="#e3f2fd" stroke="#1f6fb2" stroke-width="2"/>
+  <text x="115" y="196" text-anchor="middle" font-weight="700">DHT11</text><text x="115" y="214" text-anchor="middle" fill="#555" font-size="12">temperatura e umidade</text>
+  <g font-size="11" fill="#333"><text x="196" y="176">VCC</text><text x="196" y="216">DATA</text><text x="196" y="236">GND</text></g>
+  <line x1="190" y1="180" x2="300" y2="180" stroke="#c62828" stroke-width="2"/><use href="#v33" x="300" y="180"/>
+  <line x1="300" y1="180" x2="300" y2="188" stroke="#333" stroke-width="2"/>
+  <rect x="293" y="188" width="14" height="24" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <line x1="300" y1="212" x2="300" y2="220" stroke="#333" stroke-width="2"/><circle cx="300" cy="220" r="3.5" fill="#1f6fb2"/>
+  <text x="312" y="200" font-size="11" fill="#333">10 kΩ</text><text x="312" y="213" font-size="11" fill="#777">pull-up</text>
+  <polyline points="190,220 545,220 545,250 600,250" stroke="#1f6fb2" stroke-width="2.5" fill="none"/>
+  <text x="380" y="214" fill="#1f6fb2" font-size="12">dados → D32</text>
+  <polyline points="190,240 240,240 240,244" stroke="#111" stroke-width="2" fill="none"/><use href="#gnd" x="240" y="244"/>
+
+  <!-- ===== Semáforo: 1 LED RGB de cátodo comum (B sem uso) ===== -->
+  <text x="40" y="292" font-weight="700">Semáforo de risco</text>
+  <text x="40" y="310" fill="#555" font-size="12">1 LED RGB, cátodo comum</text>
+  <!-- D33 → 100 Ω → perna R -->
+  <line x1="600" y1="280" x2="580" y2="280" stroke="#d93025" stroke-width="2.5"/>
+  <rect x="540" y="273" width="40" height="14" fill="#fff" stroke="#333" stroke-width="1.5"/><text x="560" y="284" fill="#333" font-size="10" text-anchor="middle">100Ω</text>
+  <polyline points="540,280 420,280 420,295" stroke="#d93025" stroke-width="2.5" fill="none"/>
+  <!-- D25 → 100 Ω → perna R  e  D25 → 47 Ω → perna G -->
+  <line x1="600" y1="310" x2="520" y2="310" stroke="#e0a100" stroke-width="2.5"/><circle cx="520" cy="310" r="3.5" fill="#e0a100"/>
+  <polyline points="520,310 520,295 510,295" stroke="#e0a100" stroke-width="2.5" fill="none"/>
+  <rect x="470" y="288" width="40" height="14" fill="#fff" stroke="#333" stroke-width="1.5"/><text x="490" y="299" fill="#333" font-size="10" text-anchor="middle">100Ω</text>
+  <line x1="470" y1="295" x2="420" y2="295" stroke="#e0a100" stroke-width="2.5"/>
+  <polyline points="520,310 520,325 510,325" stroke="#e0a100" stroke-width="2.5" fill="none"/>
+  <rect x="470" y="318" width="40" height="14" fill="#fff" stroke="#333" stroke-width="1.5"/><text x="490" y="329" fill="#333" font-size="10" text-anchor="middle">47Ω</text>
+  <line x1="470" y1="325" x2="420" y2="325" stroke="#e0a100" stroke-width="2.5"/>
+  <!-- D26 → 47 Ω → perna G -->
+  <line x1="600" y1="340" x2="580" y2="340" stroke="#1f9d55" stroke-width="2.5"/>
+  <rect x="540" y="333" width="40" height="14" fill="#fff" stroke="#333" stroke-width="1.5"/><text x="560" y="344" fill="#333" font-size="10" text-anchor="middle">47Ω</text>
+  <polyline points="540,340 420,340 420,325" stroke="#1f9d55" stroke-width="2.5" fill="none"/>
+  <circle cx="420" cy="295" r="3.5" fill="#d93025"/><circle cx="420" cy="325" r="3.5" fill="#1f9d55"/>
+  <!-- LED RGB: diodo R e diodo G, cátodo comum no GND -->
+  <rect x="352" y="276" width="60" height="68" rx="8" fill="none" stroke="#999" stroke-dasharray="4 3"/>
+  <line x1="420" y1="295" x2="402" y2="295" stroke="#d93025" stroke-width="2"/>
+  <path d="M402 287 L402 303 L388 295 Z" fill="#d93025"/><line x1="386" y1="287" x2="386" y2="303" stroke="#d93025" stroke-width="2"/>
+  <line x1="420" y1="325" x2="402" y2="325" stroke="#1f9d55" stroke-width="2"/>
+  <path d="M402 317 L402 333 L388 325 Z" fill="#1f9d55"/><line x1="386" y1="317" x2="386" y2="333" stroke="#1f9d55" stroke-width="2"/>
+  <polyline points="386,295 366,295 366,325 386,325" stroke="#111" stroke-width="2" fill="none"/>
+  <line x1="366" y1="325" x2="366" y2="344" stroke="#111" stroke-width="2"/><use href="#gnd" x="366" y="344"/>
+  <text x="340" y="284" fill="#d93025" font-size="12" text-anchor="end">vermelho: D33 (só R)</text>
+  <text x="340" y="314" fill="#a87400" font-size="12" text-anchor="end">amarelo: D25 (R + G)</text>
+  <text x="340" y="344" fill="#1f9d55" font-size="12" text-anchor="end">verde: D26 (só G)</text>
+
+  <!-- ===== D27 = 3,3 V auxiliar ===== -->
+  <line x1="600" y1="370" x2="545" y2="370" stroke="#c62828" stroke-width="2.5"/>
+  <path d="M545 362 L545 378 L533 370 Z" fill="#c62828"/>
+  <text x="528" y="374" fill="#c62828" font-size="12" font-weight="700" text-anchor="end">3V3* (alimenta DHT11 e potenciômetro)</text>
+
+  <!-- ===== Tela LCD 16x2 com módulo I2C ===== -->
+  <rect x="40" y="425" width="200" height="110" rx="6" fill="#f1f8e9" stroke="#558b2f" stroke-width="2"/>
+  <rect x="58" y="440" width="164" height="40" fill="#9ccc65" stroke="#558b2f"/>
+  <text x="140" y="465" text-anchor="middle" font-family="Consolas, monospace" font-size="12">30.5C 79% ATENC</text>
+  <text x="140" y="508" text-anchor="middle" font-weight="700">Tela LCD 16x2</text><text x="140" y="524" text-anchor="middle" fill="#555" font-size="11">módulo I2C, endereço 0x27</text>
+  <g font-size="11" fill="#333"><text x="246" y="446">SCL</text><text x="246" y="468">SDA</text><text x="246" y="490">VCC</text><text x="246" y="512">GND</text></g>
+  <polyline points="240,450 540,450 540,400 600,400" stroke="#ef6c00" stroke-width="2.5" fill="none"/>
+  <polyline points="240,472 520,472 520,460 600,460" stroke="#7b1fa2" stroke-width="2.5" fill="none"/>
+  <polyline points="240,494 555,494 555,520 600,520" stroke="#c62828" stroke-width="2.5" fill="none"/>
+  <polyline points="240,516 280,516 280,520" stroke="#111" stroke-width="2" fill="none"/><use href="#gnd" x="280" y="520"/>
+  <text x="360" y="444" fill="#ef6c00" font-size="12">SCL → D14</text>
+  <text x="360" y="466" fill="#7b1fa2" font-size="12">SDA → D13</text>
+  <text x="360" y="488" fill="#c62828" font-size="12">VCC → VIN (5 V da USB)</text>
+  <line x1="600" y1="490" x2="578" y2="490" stroke="#111" stroke-width="2.5"/><use href="#gnd" x="578" y="490"/>
+
+  <rect x="24" y="580" width="590" height="48" rx="6" fill="#f6f8fa" stroke="#dde3e8"/>
+  <text x="36" y="600" font-size="12" fill="#333">3V3* = o GPIO27 fica em nível alto e serve de 3,3 V (o pino 3V3 da placa fica sem furo livre na protoboard).</text>
+  <text x="36" y="618" font-size="12" fill="#333">Todos os GND (símbolo ⏚) ligados juntos no GND da placa. Amarelo = vermelho + verde acesos juntos.</text>
+</svg>
