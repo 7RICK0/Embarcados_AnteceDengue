@@ -151,7 +151,7 @@ def test_notify_only_on_changes(avisos):
     pub("rec01", "telemetry", {"rainfall_mm": 15, "temperature_c": 28})   # continua: não repete
     pub("rec01", "telemetry", {"rainfall_mm": 0, "temperature_c": 28})    # acabou
     assert len(avisos) == 2
-    assert "RISCO ALTO" in avisos[0] and "12 mm" in avisos[0] and "Estação rec01" in avisos[0]
+    assert "Risco para a dengue" in avisos[0] and "12 mm" in avisos[0] and "Estação rec01" in avisos[0]
     assert "encerrado" in avisos[1]
 
 
@@ -178,3 +178,78 @@ def test_notify_off_without_config(monkeypatch):
     with TestClient(main.app) as c:
         assert c.get("/api/health").json()["notify"] == []
         assert c.post("/api/notify/test").status_code == 400
+
+
+def test_station_listed_before_first_reading():
+    # placa liga desativada: conecta (status online) mas ainda não manda leitura
+    pub("rec02", "status", "online")
+    with TestClient(main.app) as c:
+        st = c.get("/api/stations").json()
+    assert {"station_id": "rec02", "status": "online"} in st
+
+
+def test_cmd_accepts_ativo():
+    sent = []
+
+    class FakeMqtt:
+        def publish(self, topic, payload, qos=0):
+            sent.append((topic, json.loads(payload)))
+
+        def loop_stop(self):
+            pass
+
+    old = main._mqtt
+    main._mqtt = FakeMqtt()
+    try:
+        with TestClient(main.app) as c:
+            assert c.post("/api/cmd/rec01", json={"ativo": True}).status_code == 200
+    finally:
+        main._mqtt = old
+    assert sent == [("antecedengue/v1/rec01/cmd", {"ativo": True})]
+
+
+def _grava(station, recv_ts, temp, chuva):
+    with main._db_lock:
+        main._db.execute("INSERT INTO telemetry(station_id,ts,recv_ts,temperature_c,relative_humidity,rainfall_mm) "
+                         "VALUES(?,?,?,?,?,?)", (station, recv_ts - 1, recv_ts, temp, 70, chuva))
+
+
+def test_history_by_hours_keeps_old_data_summarized():
+    import time
+    agora = int(time.time())
+    for i in range(3000):                       # 3000 leituras antigas (3 a 12 h atrás)
+        _grava("rec01", agora - 12 * 3600 + i * 10, 25 + (i % 2), 20 if i == 1500 else 0)
+    for i in range(30):                         # 30 leituras recentes
+        _grava("rec01", agora - 300 + i * 10, 30, 0)
+    with TestClient(main.app) as c:
+        h = c.get("/api/telemetry", params={"station": "rec01", "hours": 24}).json()
+        recentes = [x for x in h if "span_s" not in x]
+        antigas = [x for x in h if "span_s" in x]
+        assert len(recentes) == 30 and 0 < len(antigas) <= main.MAX_OLD_POINTS
+        assert max(x["rainfall_mm"] for x in antigas) == 20       # resumo não esconde a chuva forte
+        assert all(25 <= x["temperature_c"] <= 26 for x in antigas)
+        assert [x["recv_ts"] for x in h] == sorted(x["recv_ts"] for x in h)
+        assert len(c.get("/api/telemetry", params={"station": "rec01", "hours": 1}).json()) == 30
+
+
+def test_export_csv():
+    import time
+    _grava("rec01", int(time.time()), 28.5, 1.5)
+    with TestClient(main.app) as c:
+        r = c.get("/api/export.csv", params={"station": "rec01"})
+        assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
+        linhas = r.text.lstrip("﻿").strip().splitlines()
+        assert linhas[0].startswith("data_hora;station_id") and "28.5" in linhas[1] and linhas[1].endswith(";1")
+
+
+def test_board_ip_version_saved():
+    pub("rec01", "telemetry", {"temperature_c": 28, "net": "IPv6"})
+    pub("rec01", "telemetry", {"temperature_c": 28, "net": "<script>"})   # valor estranho é ignorado
+    with TestClient(main.app) as c:
+        h = c.get("/api/telemetry", params={"station": "rec01"}).json()
+        assert [x["net"] for x in h] == ["IPv6", None]
+
+
+def test_beacon_message_carries_ipv6():
+    assert main.beacon_message(1883, []) == b"antecedengue-broker 1883"
+    assert main.beacon_message(1883, ["fe80::1", "2804::5"]) == b"antecedengue-broker 1883 fe80::1,2804::5"

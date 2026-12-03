@@ -76,7 +76,7 @@ def init_db(path=None):
     )
     # colunas novas (estado das peças); ALTER para bancos criados antes desta versão
     cols = {r["name"] for r in _db.execute("PRAGMA table_info(telemetry)")}
-    for col, typ in (("sensors", "TEXT"), ("fault", "INTEGER DEFAULT 0"), ("uptime_s", "INTEGER")):
+    for col, typ in (("sensors", "TEXT"), ("fault", "INTEGER DEFAULT 0"), ("uptime_s", "INTEGER"), ("net", "TEXT")):
         if col not in cols:
             _db.execute(f"ALTER TABLE telemetry ADD COLUMN {col} {typ}")
     _db.commit()
@@ -140,7 +140,7 @@ def alert_message(station: str, d: dict, reasons: list):
                           f"(limite {_rain_alert.get(station, RAIN_ALERT_MM):g} mm)")
         if "calor" in reasons:
             partes.append(f"temperatura de {d.get('temperature_c')} °C (limite {TEMP_ALERT_C:g} °C)")
-        notify.send(station, "alert", "🚨 RISCO ALTO de criadouros: " + " e ".join(partes) + ".")
+        notify.send(station, "alert", "🚨 Risco para a dengue (clima bom para criadouros): " + " e ".join(partes) + ".")
     elif was and not reasons:
         notify.send(station, "alert_end", "✅ Alerta encerrado: chuva e temperatura voltaram ao normal.")
 
@@ -187,15 +187,16 @@ def handle_message(topic: str, payload: bytes):
     sensors = parse_sensors(d.get("sensors"))
     fault = bool(d.get("fault")) or any(v != SENSOR_OK for v in sensors.values())
     uptime = d.get("uptime_s") if isinstance(d.get("uptime_s"), int) else None
+    net = d.get("net") if d.get("net") in ("IPv4", "IPv6") else None   # versão de IP placa -> broker
     now = int(time.time())
     row = (station, int(d.get("timestamp") or now), now,
            d.get("temperature_c"), d.get("relative_humidity"), d.get("rainfall_mm"),
            d.get("battery_voltage"), d.get("latitude"), d.get("longitude"), 1 if reasons else 0,
-           json.dumps(sensors) if sensors else None, 1 if fault else 0, uptime)
+           json.dumps(sensors) if sensors else None, 1 if fault else 0, uptime, net)
     with _db_lock:
         _db.execute("INSERT INTO telemetry(station_id,ts,recv_ts,temperature_c,relative_humidity,"
-                    "rainfall_mm,battery_voltage,latitude,longitude,alert,sensors,fault,uptime_s) "
-                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", row)
+                    "rainfall_mm,battery_voltage,latitude,longitude,alert,sensors,fault,uptime_s,net) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", row)
         _db.commit()
     _status.setdefault(station, "online")
     if reasons:
@@ -249,6 +250,64 @@ def start_mqtt():
     _mqtt.loop_start()
 
 
+BEACON_PORT = int(os.getenv("BEACON_PORT", "47474"))
+
+
+def _local_ipv4() -> list[str]:
+    try:
+        ips = {a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+    except OSError:
+        ips = set()
+    return sorted(ip for ip in ips if not ip.startswith("127."))
+
+
+def _ipv6_by_ipv4() -> dict:
+    """IPv6 de cada placa de rede, indexado pelo IPv4 dela (o aviso vai pela mesma placa de rede).
+    Global/ULA primeiro, link-local (fe80::) depois. Sem psutil, devolve vazio (placa fica em IPv4)."""
+    try:
+        import psutil
+    except ImportError:
+        return {}
+    out = {}
+    for addrs in psutil.net_if_addrs().values():
+        v4 = [a.address for a in addrs if a.family == socket.AF_INET]
+        v6 = [a.address.split("%")[0] for a in addrs if a.family == socket.AF_INET6]
+        v6 = sorted((a for a in v6 if a != "::1"), key=lambda a: a.lower().startswith("fe80"))
+        for ip in v4:
+            out[ip] = v6[:3]
+    return out
+
+
+def beacon_message(port: int, v6: list) -> bytes:
+    """'antecedengue-broker 1883 fe80::1,2804::5': a placa tenta os IPv6 primeiro e cai para o IPv4 de quem mandou."""
+    return (f"antecedengue-broker {port}" + (" " + ",".join(v6) if v6 else "")).encode()[:200]
+
+
+def _beacon_loop():
+    """Avisa na rede local, a cada 2 s, que o broker está neste PC.
+    A placa ouve o aviso e conecta no IP de quem mandou, então não precisa gravar o IP no firmware
+    (o IP muda entre o Wi-Fi de casa e o roteador do celular). O aviso também leva o IPv6 do PC."""
+    while True:
+        v6 = _ipv6_by_ipv4()
+        for ip in _local_ipv4():
+            msg = beacon_message(MQTT_PORT, v6.get(ip, []))
+            try:
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+                    s.bind((ip, 0))
+                    s.sendto(msg, (ip.rsplit(".", 1)[0] + ".255", BEACON_PORT))
+                    s.sendto(msg, ("255.255.255.255", BEACON_PORT))
+            except OSError:
+                pass
+        time.sleep(2)
+
+
+def start_beacon():
+    # só faz sentido quando o broker roda neste mesmo PC
+    if MQTT_HOST in ("localhost", "127.0.0.1", "::1") and os.getenv("BEACON", "1") != "0":
+        threading.Thread(target=_beacon_loop, daemon=True, name="beacon").start()
+
+
 @asynccontextmanager
 async def lifespan(app):
     global _loop
@@ -257,6 +316,7 @@ async def lifespan(app):
         init_db()
     if os.getenv("DISABLE_MQTT") != "1":
         start_mqtt()
+        start_beacon()
     yield
     if _mqtt:
         _mqtt.loop_stop()
@@ -270,6 +330,7 @@ class Cmd(BaseModel):
     interval_s: int | None = Field(default=None, ge=2, le=3600)
     rain_alert_mm: float | None = Field(default=None, ge=0, le=500)
     restart: bool | None = None   # true = a placa reinicia (volta com a configuração padrão)
+    ativo: bool | None = None     # true = estação mede e envia; false = fica parada esperando
 
 
 def broker_ip_family():
@@ -304,7 +365,11 @@ def stations():
         rows = _db.execute(
             "SELECT t.* FROM telemetry t JOIN (SELECT station_id, MAX(id) mid FROM telemetry "
             "GROUP BY station_id) m ON t.id=m.mid").fetchall()
-    return [row_out(r) | {"status": _status.get(r["station_id"], "unknown")} for r in rows]
+    out = [row_out(r) | {"status": _status.get(r["station_id"], "unknown")} for r in rows]
+    # estação que conectou mas ainda não mandou leitura (por exemplo, ligou desativada)
+    known = {o["station_id"] for o in out}
+    out += [{"station_id": s, "status": st} for s, st in sorted(_status.items()) if s not in known]
+    return out
 
 
 def row_out(r) -> dict:
@@ -314,13 +379,87 @@ def row_out(r) -> dict:
     return d
 
 
+RAW_RECENT_S = 2 * 3600   # últimas 2 h vão leitura por leitura; o resto vai resumido
+MAX_OLD_POINTS = 1500     # teto de pontos resumidos (o gráfico de 30 dias continua leve)
+
+
+def _resume(rows: list) -> list:
+    """Junta leituras antigas em blocos de tempo: média de T/UR, maior chuva do bloco (não esconde alerta).
+    Cada ponto resumido leva "span_s" (tamanho do bloco) para o painel não ver buraco entre blocos."""
+    if len(rows) <= MAX_OLD_POINTS:
+        return [row_out(r) for r in rows]
+    t0, t1 = rows[0]["recv_ts"], rows[-1]["recv_ts"]
+    step = max(1, (t1 - t0) // MAX_OLD_POINTS + 1)
+    out, bloco = [], []
+
+    def fecha():
+        if not bloco:
+            return
+        d = row_out(bloco[-1])
+        for k in ("temperature_c", "relative_humidity"):
+            v = [r[k] for r in bloco if r[k] is not None]
+            d[k] = round(sum(v) / len(v), 2) if v else None
+        chuva = [r["rainfall_mm"] for r in bloco if r["rainfall_mm"] is not None]
+        d["rainfall_mm"] = max(chuva) if chuva else None
+        d["span_s"] = step
+        d["n"] = len(bloco)
+        out.append(d)
+
+    inicio = t0
+    for r in rows:
+        if r["recv_ts"] >= inicio + step:
+            fecha()
+            bloco = []
+            inicio = r["recv_ts"] - (r["recv_ts"] - t0) % step
+        bloco.append(r)
+    fecha()
+    return out
+
+
 @app.get("/api/telemetry")
-def telemetry(station: str, limit: int = 200):
-    limit = max(1, min(limit, 5000))
+def telemetry(station: str, limit: int = 200, hours: float | None = None):
+    """Sem hours: as últimas `limit` leituras. Com hours: tudo desde N horas atrás
+    (recentes completas, antigas resumidas), para o histórico não sumir quando o painel reabre."""
+    if hours is None:
+        limit = max(1, min(limit, 5000))
+        with _db_lock:
+            rows = _db.execute("SELECT * FROM telemetry WHERE station_id=? ORDER BY id DESC LIMIT ?",
+                               (station, limit)).fetchall()
+        return [row_out(r) for r in reversed(rows)]
+    agora = int(time.time())
+    desde = agora - int(max(0.01, min(hours, 24 * 366)) * 3600)
+    corte = agora - RAW_RECENT_S
     with _db_lock:
-        rows = _db.execute("SELECT * FROM telemetry WHERE station_id=? ORDER BY id DESC LIMIT ?",
-                           (station, limit)).fetchall()
-    return [row_out(r) for r in reversed(rows)]
+        antigas = _db.execute("SELECT * FROM telemetry WHERE station_id=? AND recv_ts>=? AND recv_ts<? "
+                              "ORDER BY id", (station, desde, corte)).fetchall()
+        recentes = _db.execute("SELECT * FROM telemetry WHERE station_id=? AND recv_ts>=? ORDER BY id",
+                               (station, max(desde, corte))).fetchall()
+    return _resume(antigas) + [row_out(r) for r in recentes]
+
+
+CSV_COLS = ("station_id", "ts", "recv_ts", "temperature_c", "relative_humidity", "rainfall_mm",
+            "alert", "fault", "uptime_s", "net")
+
+
+@app.get("/api/export.csv")
+def export_csv(station: str):
+    """Todas as leituras guardadas da estação, em planilha (abre no Excel/Sheets)."""
+    import csv
+    import io
+    from datetime import datetime
+    with _db_lock:
+        rows = _db.execute("SELECT * FROM telemetry WHERE station_id=? ORDER BY id", (station,)).fetchall()
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(("data_hora",) + CSV_COLS + ("latencia_s",))
+    for r in rows:
+        w.writerow((datetime.fromtimestamp(r["recv_ts"]).strftime("%d/%m/%Y %H:%M:%S"),)
+                   + tuple("" if r[c] is None else r[c] for c in CSV_COLS)
+                   + (r["recv_ts"] - r["ts"],))
+    nome = "antecedengue_" + "".join(c for c in station if c.isalnum() or c in "-_")[:32] + f"_{datetime.now():%Y-%m-%d}.csv"
+    from fastapi.responses import Response
+    return Response("﻿" + buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
 
 
 @app.get("/api/events")
@@ -361,3 +500,14 @@ if FRONTEND.exists():
         return FileResponse(FRONTEND / "index.html")
 
     app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
+
+
+if __name__ == "__main__":
+    # python main.py: painel em IPv4 e IPv6 na mesma porta (o "--host ::" do uvicorn no Windows só atende IPv6)
+    import uvicorn
+    port = int(os.getenv("PORT", "8000"))
+    if socket.has_dualstack_ipv6():
+        sock = socket.create_server(("::", port), family=socket.AF_INET6, dualstack_ipv6=True)
+    else:
+        sock = socket.create_server(("0.0.0.0", port))
+    uvicorn.Server(uvicorn.Config(app, log_level="info")).run(sockets=[sock])

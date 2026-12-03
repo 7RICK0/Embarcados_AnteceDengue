@@ -16,6 +16,13 @@
   #define WIFI_PASS_USED WIFI_PASS
 #endif
 #define MQTT_PORT 1883
+// A placa acha o servidor sozinha: o backend avisa na rede local (UDP) onde está o broker.
+// Se ninguém avisar em alguns segundos, usa o MQTT_HOST acima.
+#define BEACON_PORT 47474
+// 1 = começa medindo ao ligar; 0 = começa "desativada" e espera o botão do dashboard (env devkit)
+#ifndef LIGA_ATIVA
+  #define LIGA_ATIVA 1
+#endif
 // IPv6 (obrigatório no projeto, só na placa real; o Wokwi não simula IPv6).
 // MQTT_HOST pode ser o IPv6 do broker (ex.: "fd00::10") ou um nome com registro AAAA.
 // SPIKE: depende da versão do arduino-esp32 resolver/conectar em IPv6 com o PubSubClient. Validar na Wisdom.

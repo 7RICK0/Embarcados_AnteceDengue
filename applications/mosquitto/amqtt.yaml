@@ -1,0 +1,13 @@
+# Broker MQTT em Python (amqtt), usado pelo atalho applications/tools/iniciar.bat
+# no lugar do Mosquitto quando ele não está instalado. Anônimo, só para a rede local.
+# Escuta nas duas versões de IP: IPv4 (0.0.0.0) e IPv6 ([::]), na mesma porta 1883.
+listeners:
+  default:
+    type: tcp
+    bind: 0.0.0.0:1883
+  ipv6:
+    type: tcp
+    bind: "[::]:1883"
+plugins:
+  amqtt.plugins.authentication.AnonymousAuthPlugin:
+    allow_anonymous: true

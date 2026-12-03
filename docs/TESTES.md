@@ -1,6 +1,6 @@
 # Testes e validação
 
-Última atualização: 13/11/2026. Só está marcado como validado o que foi **executado de verdade**. Evidências em `docs/evidencias/`.
+Última atualização: 03/12/2026. Só está marcado como validado o que foi **executado de verdade**. Evidências em `docs/evidencias/`.
 
 ## Validado
 - [x] **Firmware compila** em todos os ambientes (`wokwi`, `wisdom`, `wisdom_pot` e `devkit`), verificado a cada push pelo GitHub Actions, com `espressif32@7.0.1` fixado no `platformio.ini`. A 8.0.0 (out/2026) quebrou o build no CI, por isso a versão fixa.
@@ -22,18 +22,19 @@
 - [ ] Interação manual no Wokwi: apertar o botão de chuva (GPIO27) até passar do limiar e ver o LED vermelho; LED azul fixo com MQTT ok.
 - [ ] `docker-compose.yml` e `docker-compose.ipv6.yml` (Docker Desktop não subiu na máquina de teste).
 - [ ] Mosquitto real (o teste IPv6 usou o broker Python `amqtt` como substituto).
-- [ ] **Montagem na protoboard do DevKit** (potenciômetro, botão, LED de alerta, semáforo e tela LCD; ver `schematics/LIGACOES.md`).
+- [x] **Montagem na protoboard do DevKit** (DHT11, potenciômetro, semáforo e tela LCD; ver `schematics/LIGACOES.md`). Validado em 03/12, ver abaixo.
 - [ ] Sensor DHT22 real (o kit do grupo ainda não tem; env `devkit_dht` pronto).
-- [ ] **Placa física na rede**: Wi-Fi, MQTT com o broker local e IPv6 (`WiFi.enableIpV6()`).
+- [x] **Placa física na rede**: Wi-Fi e MQTT com o broker local (IPv4). Validado em 03/12.
+- [x] **MQTT da placa em IPv6** (env `devkit_ipv6`, arduino-esp32 3.1.3). Validado em 03/12, ver abaixo.
 - [ ] Semáforo RGB por nível de risco (pinos R/G da placa ainda sem confirmação).
 
 ## Problemas abertos na montagem (29/11, placa nova ESP32 DevKit V1 USB-C)
 Teste de bancada em passos (programa separado, fora do repo). Resultado:
 - [x] Placa nova grava e roda (o problema antigo era a placa e o cabo só de carga).
 - [x] Tela LCD encontrada no I2C (0x27) e escrevendo.
-- [ ] **DHT11 não responde.** Diagnóstico no pino de dados (GPIO32): a linha fica em nível alto (resistor de 10 kΩ ok), mas o sensor não responde ao pedido de leitura (0 transições em 6 ms; o normal são ~80). Suspeitas: perna mal encaixada, sensor de costas, fio do − ou ponte entre trilhos solta, ou sensor com defeito.
-- [ ] **Potenciômetro com valor pulando sozinho** (0 ↔ 20 mm sem mexer): pino GPIO34 "solto" (fio fora da perna do meio ou mau contato). O firmware agora marca `pluviometro: instavel`.
-- [ ] LEDs do semáforo: tipo de LED ainda não confirmado (o LED transparente de 2 pernas parece trocar de cor sozinho, o que não serve para semáforo).
+- [x] ~~DHT11 não responde~~ (resolvido: lê temperatura e umidade). Registro do problema: Diagnóstico no pino de dados (GPIO32): a linha fica em nível alto (resistor de 10 kΩ ok), mas o sensor não responde ao pedido de leitura (0 transições em 6 ms; o normal são ~80). Suspeitas: perna mal encaixada, sensor de costas, fio do − ou ponte entre trilhos solta, ou sensor com defeito.
+- [x] ~~Potenciômetro com valor pulando sozinho~~ (resolvido na montagem). Registro do problema: (0 ↔ 20 mm sem mexer): pino GPIO34 "solto" (fio fora da perna do meio ou mau contato). O firmware agora marca `pluviometro: instavel`.
+- [x] LEDs do semáforo trocados por LEDs comuns (verde, amarelo, vermelho) e acendendo pelo nível de risco. Ainda com pouco brilho.
 
 **O sistema não depende do hardware estar 100%:** a placa envia a leitura mesmo com peça em erro, e o dashboard mostra qual peça falhou (ver `PROTOCOLO_MQTT.md`, "Estado das peças").
 
@@ -45,11 +46,25 @@ Teste de bancada em passos (programa separado, fora do repo). Resultado:
   - com o sensor "consertado", tudo volta a "funcionando" e aparece o evento `sensor_ok`;
   - com a estação desligada, aparece "Estação sem enviar dados há X s" e o status `offline`.
 
+## Validado em 03/12 (placa real ESP32 DevKit)
+- [x] Ponta a ponta com a placa: DHT11 + potenciômetro → Wi-Fi → MQTT (broker `amqtt` no notebook) → backend → dashboard, leitura a cada 10 s.
+- [x] Placa acha o notebook sozinha na rede (aviso UDP na porta 47474), sem gravar o IP no firmware.
+- [x] Botão "Ativar/Desativar estação" no dashboard → `cmd` → `ack` da placa; tela LCD mostra o estado.
+- [x] **IPv6 no notebook**: broker escutando em `0.0.0.0:1883` e `[::]:1883`; backend conectado ao broker por `::1` (`/api/health` → `"ip":"IPv6"`); dashboard atendendo em IPv4 e IPv6 na porta 8000 (`http://[::1]:8000`).
+- [x] **Placa em IPv6 de ponta a ponta** (env `devkit_ipv6`): a placa recebe o IPv6 do notebook no aviso UDP e conecta no broker pelo endereço local `fe80::`. Log da placa: `[mqtt] tentando IPv6 fe80::1f28:… (zona 2)` → `[mqtt] conectado por IPv6`. No Windows (`netstat`): conexão `[fe80::1f28…%3]:1883 ↔ [fe80::c2cd:d6ff:fed0:96e4%3]` ESTABLISHED. Telemetria com `"net":"IPv6"` e selo do dashboard "IPv6". Evidência: `dashboard-placa-ipv6.png`.
+- [x] Volta automática para IPv4: sem a "zona" do endereço local, a conexão IPv6 falhou ("Host is unreachable") e a placa seguiu em IPv4 sem parar de enviar.
+- [x] A rede de casa só tem IPv6 local (link-local, sem IPv6 global), por isso a placa usa `fe80::`. Numa rede com IPv6 global, o aviso manda o endereço global primeiro.
+- [x] Histórico guardado no SQLite: ao reabrir o dashboard, os últimos 30 dias voltam (leituras de mais de 2 h atrás vêm resumidas); períodos de placa desligada aparecem como buraco no gráfico, não como zero.
+- [x] Atraso placa → servidor (média das últimas 30 leituras): ≈ 1,2 s em IPv4 e ≈ 1,3 s em IPv6. Leituras perdidas: 0 de 180 (IPv4) e 0 de 71 (IPv6), sem reinícios do servidor durante a contagem.
+- Observação: a versão mais nova da plataforma pioarduino (61.4.0, "stable") falhou ao instalar dependências no Windows e quebrou o ambiente Python do PlatformIO (reparado). Por isso o `devkit_ipv6` fixa a 53.03.13.
+- [x] Exportação CSV (`/api/export.csv?station=rec01`) abre no Excel.
+- [x] Backend: 23 testes passando.
+
 ## Medições para o relatório
 | Métrica | Como medir |
 |---|---|
-| Latência ponta a ponta | `timestamp` do ESP32 vs `recv_ts` do backend (NTP; não usar o Wokwi) |
-| Perda de mensagens | contagem esperada (tempo/intervalo) vs recebida em 48–72 h |
+| Latência ponta a ponta | `timestamp` do ESP32 vs `recv_ts` do backend (NTP; não usar o Wokwi). O dashboard mostra em "Atraso da mensagem" e o CSV traz `latencia_s` por leitura |
+| Perda de mensagens | contagem esperada (tempo/intervalo) vs recebida em 48–72 h. O dashboard mostra a última hora em "Leituras perdidas" (pelo `uptime_s` da placa) |
 | Precisão T/UR | comparar com termômetro de referência / INMET |
 | Pluviômetro | despejar volume conhecido, calcular `MM_PER_TIP` |
 | Disponibilidade | % de tempo `online` (tabela `events`) |

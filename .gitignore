@@ -4,3 +4,4 @@ secrets.h
 __pycache__/
 *.db
 .env
+.broker-venv/

@@ -7,16 +7,19 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%233ecf8e'/%3E%3C/svg%3E">
 <style>
   :root{
-    --bg:#0d141c;--card:#16212c;--card2:#1c2935;--line:#25374a;--tx:#e8eef4;--mut:#8ea3b6;
-    --ok:#3ecf8e;--warn:#f5b84b;--bad:#ef5b5b;--acc:#4aa3ff;--off:#5b6b7a;
-    --temp:#f59e4b;--hum:#4aa3ff;--rain:#3ecf8e;
+    /* claro, de painel de saúde pública: fundo gelo, cartões brancos, azul de destaque */
+    --bg:#f4f7f9;--card:#ffffff;--card2:#eef3f7;--line:#dbe4ec;--tx:#16232e;--mut:#5b6f80;
+    --ok:#1f9d55;--warn:#e0a100;--bad:#d93025;--acc:#1f6fb2;--off:#a9b6c2;
+    --temp:#e07a12;--hum:#1f6fb2;--rain:#16968a;
+    --caixa:#1e2a33;--apagada:#38464f;   /* corpo do semáforo e lâmpada apagada */
     --r:12px;--gap:16px;
   }
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
-  .wrap{max-width:1240px;margin:0 auto;padding:0 20px 32px}
+  .wrap{max-width:1480px;margin:0 auto;padding:0 20px 32px}
   /* topo */
-  header{position:sticky;top:0;z-index:5;background:rgba(13,20,28,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
   header .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
   .brand{font-weight:700;font-size:18px;margin-right:auto;display:flex;align-items:center;gap:8px}
   .brand small{font-weight:500;color:var(--mut);font-size:13px}
@@ -25,20 +28,32 @@
   .pill i{width:8px;height:8px;border-radius:50%;background:var(--off)}
   .pill.ok i{background:var(--ok)}.pill.bad i{background:var(--bad)}.pill.warn i{background:var(--warn)}
   .pill.ok{color:var(--tx)}
+  .one{font-weight:600;color:var(--mut);font-size:14px}.one:empty{display:none}
   /* faixa de risco */
-  .risk{margin-top:var(--gap);border-radius:var(--r);padding:18px 22px;display:flex;align-items:center;gap:22px;background:var(--card);border-left:8px solid var(--off)}
+  .risk{border-radius:var(--r);padding:18px 22px;display:flex;align-items:center;gap:22px;background:var(--card);border:1px solid var(--line);border-left:8px solid var(--off)}
   .risk.l0{border-left-color:var(--ok)}.risk.l1{border-left-color:var(--warn)}.risk.l2{border-left-color:var(--bad)}.risk.lf{border-left-color:var(--warn)}
-  .lights{display:flex;flex-direction:column;gap:6px;background:#0a1016;padding:8px;border-radius:10px}
-  .lights i{width:22px;height:22px;border-radius:50%;background:#26323e;display:block}
-  .lights i.on.r{background:var(--bad);box-shadow:0 0 12px var(--bad)}.lights i.on.y{background:var(--warn);box-shadow:0 0 12px var(--warn)}
-  .lights i.on.g{background:var(--ok);box-shadow:0 0 12px var(--ok)}
-  .lights i.blink{animation:bl 1s steps(1) infinite}@keyframes bl{50%{background:#26323e;box-shadow:none}}
+  /* layout: semáforo fixo na lateral esquerda + conteúdo */
+  .layout{display:grid;grid-template-columns:200px minmax(0,1fr) 300px;gap:var(--gap);margin-top:var(--gap);align-items:start}
+  .right{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+  .content{min-width:0}
+  .side{position:sticky;top:76px;display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 14px}
+  .lights{display:flex;flex-direction:column;gap:14px;background:var(--caixa);padding:16px;border-radius:22px;box-shadow:inset 0 0 0 3px #0f171d}
+  .lights i{width:82px;height:82px;border-radius:50%;background:var(--apagada);display:block;box-shadow:inset 0 -6px 10px rgba(0,0,0,.35);transition:background .3s,box-shadow .3s}
+  .lights i.on.r{background:var(--bad);box-shadow:0 0 28px var(--bad),inset 0 -6px 10px rgba(0,0,0,.2)}
+  .lights i.on.y{background:#f5c02e;box-shadow:0 0 28px #f5c02e,inset 0 -6px 10px rgba(0,0,0,.2)}
+  .lights i.on.g{background:#2bbd68;box-shadow:0 0 28px #2bbd68,inset 0 -6px 10px rgba(0,0,0,.2)}
+  .lights i.blink{animation:bl 1s steps(1) infinite}@keyframes bl{50%{background:var(--apagada);box-shadow:inset 0 -6px 10px rgba(0,0,0,.35)}}
+  .poste{width:16px;height:22px;background:var(--caixa);margin-top:-12px;border-radius:0 0 4px 4px}
+  .nivel{font-size:20px;font-weight:800;letter-spacing:.6px;text-align:center;color:var(--off)}
+  .nivel.l0{color:var(--ok)}.nivel.l1,.nivel.lf{color:#b07d00}.nivel.l2{color:var(--bad)}
+  .side .act{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .side .act small{font-size:12px;color:var(--mut);text-align:center}
   .risk h2{margin:0;font-size:26px;letter-spacing:.5px}
   .risk p{margin:4px 0 0;font-size:16px}
   .risk .rule{color:var(--mut);font-size:12.5px;margin-top:6px}
   /* números */
-  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--gap);margin-top:var(--gap)}
-  .card{background:var(--card);border-radius:var(--r);padding:16px 18px}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--gap);margin-top:var(--gap)}
+  .card{background:var(--card);border-radius:var(--r);padding:16px 18px;border:1px solid var(--line)}
   .card h3{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
   .metric .val{font-size:34px;font-weight:700;line-height:1.1}
   .metric .val small{font-size:17px;font-weight:600;color:var(--mut);margin-left:3px}
@@ -46,13 +61,13 @@
   .metric .sub.bad{color:var(--bad)}.metric .val.err{color:var(--bad);font-size:24px}
   .metric canvas{width:100%;height:34px;display:block;margin-top:8px}
   /* área principal */
-  .main{display:grid;grid-template-columns:2fr 1fr;gap:var(--gap);margin-top:var(--gap)}
+  .main{display:flex;flex-direction:column;gap:var(--gap);margin-top:var(--gap)}
   .col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
   .chart{position:relative}
   .chart canvas{width:100%;height:220px;display:block;cursor:crosshair}
   .legend{display:flex;gap:16px;font-size:13px;color:var(--mut);margin:-4px 0 8px;flex-wrap:wrap}
   .legend span::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;background:currentColor;vertical-align:middle;margin-right:6px}
-  .tip{position:absolute;pointer-events:none;background:#0a1016;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12.5px;white-space:nowrap;display:none;z-index:2}
+  .tip{position:absolute;pointer-events:none;background:var(--card);box-shadow:0 4px 14px rgba(22,35,46,.15);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12.5px;white-space:nowrap;display:none;z-index:2}
   .parts{list-style:none;margin:0;padding:0}
   .parts li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
   .parts li:last-child{border-bottom:0}
@@ -76,28 +91,77 @@
   .cfg label{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}
   .cfg .row{display:flex;gap:8px}.cfg input{width:90px}
   .cfg p{margin:8px 0 0;font-size:12.5px;color:var(--mut)}
-  button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:0;cursor:pointer;background:var(--acc);color:#04182b}
-  button.sec{background:#2c4156;color:var(--tx)}button.danger{background:var(--bad);color:#2b0606}
+  button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:0;cursor:pointer;background:var(--acc);color:#fff}
+  button.sec{background:#e3ebf2;color:var(--tx)}button.danger{background:var(--bad);color:#fff}
+  button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   button:disabled{opacity:.5;cursor:default}
-  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0a1016;border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:9;max-width:90vw}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--tx);color:#fff;border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:9;max-width:90vw}
   footer{color:var(--mut);font-size:12.5px;margin-top:18px;text-align:center}
-  @media (max-width:980px){.metrics{grid-template-columns:repeat(2,1fr)}.main{grid-template-columns:1fr}.cfg{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:560px){.wrap{padding:0 14px 24px}.metrics,.cfg{grid-template-columns:1fr}.risk{padding:14px 16px;gap:14px}.risk h2{font-size:21px}.metric .val{font-size:28px}}
+  @media (max-width:980px){.cfg{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:560px){.wrap{padding:0 14px 24px}.cfg{grid-template-columns:1fr}.risk{padding:14px 16px;gap:14px}.risk h2{font-size:21px}.metric .val{font-size:28px}}
+  button.big{font-size:16px;padding:12px 14px;border-radius:10px;width:100%}
+  button.big.on{background:var(--ok);color:#fff}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  /* tela média: saúde e eventos descem para baixo dos gráficos */
+  @media (max-width:1180px){.layout{grid-template-columns:200px minmax(0,1fr)}.right{grid-column:2}}
+  /* celular: o semáforo vira uma faixa no topo, com as luzes deitadas */
+  @media (max-width:760px){
+    .layout{grid-template-columns:1fr}.right{grid-column:auto}
+    .side{position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;padding:12px}
+    .lights{flex-direction:row;gap:10px;padding:10px;border-radius:16px}.lights i{width:46px;height:46px}
+    .poste{display:none}.side .act{flex:1 1 100%}
+    .brand small{display:none}
+  }
+  /* velocímetros, período, gráficos e legenda */
+  .gauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin-top:var(--gap)}
+  .gauge{padding:12px 10px 12px;text-align:center}.gauge h3{margin-bottom:0}
+  .g{height:165px}
+  .gsub{font-size:12.5px;color:var(--mut);min-height:18px}
+  .z0{color:var(--ok)}.z1{color:#a87400}.z2{color:var(--bad)}
+  .periodo{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:var(--gap);font-size:13px;color:var(--mut)}
+  .periodo button{background:var(--card);color:var(--tx);border:1px solid var(--line);padding:5px 12px}
+  .periodo button.sel{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .periodo small{margin-left:auto}
+  .periodo .csv{color:var(--acc);font-weight:600;text-decoration:none;margin-left:8px}.periodo .csv:hover{text-decoration:underline}
+  .ch{height:230px}
+  .cap{margin:-6px 0 6px;font-size:12.5px;color:var(--mut)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+  .two>*{min-width:0}
+  .legenda dl{display:grid;grid-template-columns:170px 1fr;gap:8px 14px;margin:0;font-size:13.5px;line-height:1.45}
+  .legenda dt{font-weight:700}.legenda dd{margin:0;color:var(--mut)}
+  @media (max-width:560px){.legenda dl{grid-template-columns:1fr;gap:2px}.legenda dd{margin-bottom:8px}}
+  @media (max-width:900px){.gauges{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.periodo small{margin-left:0;flex-basis:100%}}
+  /* modo apresentação: só semáforo, risco, velocímetros e gráficos, tudo maior */
+  body.apres .right,body.apres #cfgbox,body.apres footer,body.apres .periodo,body.apres .cap,body.apres .legenda{display:none}
+  body.apres .layout{grid-template-columns:260px minmax(0,1fr)}
+  body.apres .lights i{width:104px;height:104px}
+  body.apres .nivel{font-size:28px}
+  body.apres .risk h2{font-size:36px}body.apres .risk p{font-size:20px}
+  body.apres .g{height:200px}
+  @media (max-width:760px){.ap{display:none}}
   @media (prefers-reduced-motion:reduce){.lights i.blink{animation:none}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <div class="brand">🦟 AnteceDengue <small>painel das estações</small></div>
-  <select id="sel" aria-label="Estação"></select>
+  <select id="sel" aria-label="Estação" hidden></select><span id="one" class="one"></span>
   <span id="st" class="pill"><i></i><span>–</span></span>
   <span id="ip" class="pill" title="Versão de IP entre o servidor e o broker MQTT"><i></i><span>IP…</span></span>
+  <button id="ap" class="sec ap" onclick="toggleApres()">Modo apresentação</button>
   <span id="ws" class="pill" title="Atualização em tempo real (WebSocket)"><i></i><span>conectando</span></span>
 </div></header>
 
 <div class="wrap">
-  <section id="risk" class="risk" aria-live="polite">
+<div class="layout">
+  <aside class="side" aria-label="Semáforo de risco">
     <div class="lights" aria-hidden="true"><i id="lr" class="r"></i><i id="ly" class="y"></i><i id="lg" class="g"></i></div>
+    <div class="poste" aria-hidden="true"></div>
+    <div class="nivel" id="nv">–</div>
+    <div class="act"><button id="ab" class="big" onclick="toggleAtivo()" disabled>Ativar estação</button><small id="abs"></small></div>
+  </aside>
+  <div class="content">
+  <section id="risk" class="risk" aria-live="polite">
     <div>
       <h2 id="rt">Aguardando dados</h2>
       <p id="rp">Nenhuma leitura recebida ainda.</p>
@@ -105,36 +169,40 @@
     </div>
   </section>
 
-  <section class="metrics">
-    <div class="card metric"><h3>Temperatura</h3><div class="val" id="mt">–</div><div class="sub" id="mts"></div><canvas id="spt"></canvas></div>
-    <div class="card metric"><h3>Umidade do ar</h3><div class="val" id="mh">–</div><div class="sub" id="mhs"></div><canvas id="sph"></canvas></div>
-    <div class="card metric"><h3>Chuva na última leitura</h3><div class="val" id="mr">–</div><div class="sub" id="mrs"></div><canvas id="spr"></canvas></div>
-    <div class="card metric"><h3>Chuva na última hora</h3><div class="val" id="m1">–</div><div class="sub" id="m1s"></div><canvas id="sp1"></canvas></div>
+  <section class="gauges">
+    <div class="card gauge"><h3>Temperatura</h3><div class="g" id="gT"></div><div class="gsub" id="gTs"></div></div>
+    <div class="card gauge"><h3>Umidade do ar</h3><div class="g" id="gH"></div><div class="gsub" id="gHs"></div></div>
+    <div class="card gauge"><h3>Chuva na última leitura</h3><div class="g" id="gR"></div><div class="gsub" id="gRs"></div></div>
+    <div class="card gauge"><h3>Clima para o mosquito</h3><div class="g" id="gI"></div><div class="gsub" id="gIs"></div></div>
   </section>
 
-  <div class="main">
-    <div class="col">
-      <section class="card"><h3>Temperatura e umidade</h3>
-        <div class="legend"><span style="color:var(--temp)">Temperatura (°C, eixo esquerdo)</span><span style="color:var(--hum)">Umidade (%, eixo direito)</span></div>
-        <div class="chart"><canvas id="c1"></canvas><div class="tip" id="t1"></div></div></section>
-      <section class="card"><h3>Chuva por leitura</h3>
-        <div class="legend"><span style="color:var(--rain)">Chuva (mm)</span><span style="color:var(--bad)">Limite de alerta</span></div>
-        <div class="chart"><canvas id="c2"></canvas><div class="tip" id="t2"></div></div></section>
-    </div>
-    <div class="col">
-      <section class="card"><h3>Saúde da estação</h3>
-        <ul class="parts" id="parts"><li class="empty">Aguardando a primeira leitura…</li></ul>
-        <div class="facts">
-          <div><span>Ligada há</span><b id="fu">–</b></div>
-          <div><span>Última leitura</span><b id="fl">–</b></div>
-          <div><span>Lê a cada</span><b id="fi">–</b></div>
-          <div><span>Limite de chuva</span><b id="fr">–</b></div>
-        </div>
-      </section>
-      <section class="card"><h3>O que aconteceu</h3><ul class="events" id="ev"><li class="empty">Nada ainda.</li></ul></section>
-    </div>
-  </div>
 
+  <div class="periodo" role="group" aria-label="Período dos gráficos">
+    <span>Período:</span><button data-min="5">5 min</button><button data-min="30">30 min</button><button data-min="60" class="sel">1 h</button><button data-min="1440">24 h</button><button data-min="10080">7 dias</button><button data-min="0">Tudo (30 dias)</button>
+    <a class="csv" href="#" onclick="baixarCsv(event)" title="Planilha com todas as leituras guardadas">⬇ Baixar dados (CSV)</a>
+    <small>Zoom: roda do mouse ou dois dedos · toque ou passe o mouse para ver o valor</small>
+  </div>
+  <div class="main">
+      <section class="card"><h3>Índice de clima favorável ao mosquito</h3>
+        <p class="cap">Junta temperatura (40%), chuva da última hora (40%) e umidade (20%) numa nota de 0 a 100. É um indicador didático do projeto, não um modelo científico validado.</p>
+        <div class="ch" id="cI"></div></section>
+      <div class="two">
+        <section class="card"><h3>Temperatura</h3><div class="ch" id="cT"></div></section>
+        <section class="card"><h3>Umidade do ar</h3><div class="ch" id="cH"></div></section>
+      </div>
+      <section class="card"><h3>Chuva</h3>
+        <p class="cap">Quanto choveu em cada leitura. Na faixa vermelha (chuva forte, acima do limite) o semáforo fica vermelho.</p>
+        <div class="ch" id="cR"></div></section>
+      <section class="card legenda"><h3>Como ler este painel</h3>
+        <dl>
+          <dt>Semáforo</dt><dd><b class="z0">Verde</b>: sem chuva e temperatura normal. <b class="z1">Amarelo</b>: está chovendo ou a temperatura passou de 32 °C. <b class="z2">Vermelho</b>: chuva forte (acima do limite) ou temperatura de 35 °C ou mais. Amarelo piscando: o sensor parou de responder.</dd>
+          <dt>Por que chuva e calor?</dt><dd>A chuva enche potes, pneus e calhas, e é ali que o mosquito põe os ovos. O calor faz o ovo virar mosquito mais rápido. Por isso o alerta vem antes dos casos de dengue aparecerem.</dd>
+          <dt>Clima para o mosquito</dt><dd>Nota de 0 a 100 que junta temperatura, chuva da última hora e umidade. Quanto mais alta, melhor o tempo está para o mosquito se reproduzir. É uma conta do projeto para facilitar a leitura, não um modelo científico.</dd>
+          <dt>Chuva</dt><dd>Na apresentação a chuva é simulada por um botão giratório (potenciômetro): quanto mais girado, mais milímetros. O limite de chuva forte pode ser mudado em Configurações.</dd>
+          <dt>LED de alerta</dt><dd>Luz extra que acende junto com o vermelho e também pode ser ligada pelo painel. A placa do grupo não tem essa luz (o semáforo já faz esse papel), então o botão só funciona em outras placas.</dd>
+        </dl>
+      </section>
+  </div>
   <details class="card" id="cfgbox">
     <summary>⚙️ Configurações da placa</summary>
     <div class="cfg">
@@ -150,10 +218,27 @@
         <div class="row"><button class="sec" onclick="testNotify()">Mandar aviso de teste</button></div><p id="nt">Verificando…</p></div>
     </div>
   </details>
+  </div>
+  <aside class="right">
+      <section class="card"><h3>Saúde da estação</h3>
+        <ul class="parts" id="parts"><li class="empty">Aguardando a primeira leitura…</li></ul>
+        <div class="facts">
+          <div><span>Ligada há</span><b id="fu">–</b></div>
+          <div><span>Última leitura</span><b id="fl">–</b></div>
+          <div><span>Lê a cada</span><b id="fi">–</b></div>
+          <div><span>Limite de chuva</span><b id="fr">–</b></div>
+          <div title="Tempo entre a placa medir e o servidor receber (média das últimas 30 leituras)"><span>Atraso da mensagem</span><b id="fa">–</b></div>
+          <div title="Leituras que a placa fez e não chegaram, na última hora"><span>Leituras perdidas</span><b id="fp">–</b></div>
+        </div>
+      </section>
+      <section class="card"><h3>O que aconteceu</h3><ul class="events" id="ev"><li class="empty">Nada ainda.</li></ul></section>
+  </aside>
+</div>
   <footer>Dados ao vivo: placa → MQTT → servidor → este painel. Passe o mouse nos gráficos para ver cada leitura.</footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="/static/vendor/echarts.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -161,9 +246,11 @@ const nf=(v,d=1)=>v==null||isNaN(v)?'–':Number(v).toLocaleString('pt-BR',{mini
 const now=()=>Date.now()/1000;
 const hhmm=s=>new Date(s*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const hhmmss=s=>new Date(s*1000).toLocaleTimeString('pt-BR');
+const quando=s=>{const d=new Date(s*1000);return d.toDateString()==new Date().toDateString()?hhmmss(s):d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+hhmmss(s)};
 const ago=s=>{s=Math.max(0,Math.round(s));return s<60?s+' s':s<3600?Math.floor(s/60)+' min':s<86400?(s/3600).toFixed(1).replace('.',',')+' h':Math.floor(s/86400)+' dias'};
 async function j(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error(await r.text());return r.json()}
 
+const HIST_H=720;   // o painel abre com os últimos 30 dias guardados no servidor (antigos vêm resumidos)
 let cur=null,hist=[],status='unknown',cfg={interval_s:null,rain_alert_mm:null};
 const TEMP_ALTO=35,TEMP_ATENC=32,RAIN_DEF=10;
 const tOf=d=>d.recv_ts||d.ts||d.timestamp||0;
@@ -182,17 +269,18 @@ const thBroken=d=>!!(d&&d.sensors&&Object.entries(d.sensors).some(([k,v])=>k!='p
 
 // ---------- risco (mesma regra do firmware) ----------
 function risk(d){
-  if(!d)return{lvl:'none',t:'Aguardando dados',p:'Nenhuma leitura recebida ainda.'};
+  if(cfg.ativo===false)return{lvl:'off',t:'ESTAÇÃO DESATIVADA',p:'A placa está ligada e conectada, mas parada: não mede nem envia dados. Aperte "Ativar estação" para começar.'};
+  if(!d)return{lvl:'none',t:'Aguardando dados',p:cfg.ativo?'Estação ativada. A primeira leitura chega em alguns segundos.':'Nenhuma leitura recebida ainda.'};
   if(stale())return{lvl:'off',t:'SEM DADOS',p:`Nenhuma leitura há ${ago(now()-tOf(d))}. A placa pode estar desligada, sem Wi-Fi ou sem conexão com o broker.`};
   const t=d.temperature_c,r=d.rainfall_mm??0,lim=rainLim(),why=[];
   if(d.fault)return{lvl:'f',t:'FALHA NO SENSOR',p:'O sensor de temperatura e umidade não está respondendo. O semáforo da placa fica em amarelo piscando até ele voltar.'};
   if(r>=lim)why.push(`chuva de ${nf(r)} mm na última leitura (limite: ${nf(lim)} mm)`);
   if(t!=null&&t>=TEMP_ALTO)why.push(`temperatura de ${nf(t)} °C (limite: ${TEMP_ALTO} °C)`);
-  if(why.length)return{lvl:2,t:'RISCO ALTO',p:cap(why.join(' e '))+'.'};
+  if(why.length)return{lvl:2,t:'RISCO PARA A DENGUE',p:cap(why.join(' e '))+'.'};
   if(r>0)why.push(`está chovendo: ${nf(r)} mm na última leitura`);
   if(t!=null&&t>=TEMP_ATENC)why.push(`temperatura alta: ${nf(t)} °C`);
   if(why.length)return{lvl:1,t:'ATENÇÃO',p:cap(why.join(' e '))+'.'};
-  return{lvl:0,t:'RISCO BAIXO',p:'Sem chuva e temperatura normal.'};
+  return{lvl:0,t:'SEM RISCO',p:'Sem chuva e temperatura normal.'};
 }
 function showRisk(){
   const k=risk(last());
@@ -200,89 +288,120 @@ function showRisk(){
   $('rt').textContent=k.t;$('rp').textContent=k.p;
   $('lr').className='r'+(k.lvl===2?' on':'');$('lg').className='g'+(k.lvl===0?' on':'');
   $('ly').className='y'+(k.lvl===1?' on':k.lvl==='f'?' on blink':'');
+  const NV={0:'SEM RISCO',1:'ATENÇÃO',2:'RISCO',f:'FALHA'};
+  $('nv').textContent=NV[k.lvl]??(cfg.ativo===false?'DESATIVADA':k.lvl==='off'?'SEM DADOS':'–');
+  $('nv').className='nivel '+(k.lvl===0?'l0':k.lvl===1?'l1':k.lvl===2?'l2':k.lvl==='f'?'lf':'');
+  showAtivo();
+}
+// ---------- ativar / desativar ----------
+let ativoPend=0;
+function showAtivo(){
+  const b=$('ab'),on=cfg.ativo===true,off=status!='online';
+  b.disabled=!cur||off||Date.now()<ativoPend;
+  b.className='big'+(on?' sec':' on');
+  b.textContent=off?'Estação offline':Date.now()<ativoPend?'Aguardando a placa…':on?'Desativar estação':'Ativar estação';
+  $('abs').textContent=off?'Ligue a placa e espere ela conectar.':on?'Medindo e enviando dados.':cfg.ativo===false?'Parada: não mede nem envia.':'';
+}
+function toggleAtivo(){
+  if(!cur)return;const a=cfg.ativo!==true;
+  ativoPend=Date.now()+6000;showAtivo();setTimeout(showAtivo,6100);
+  cmd({ativo:a},a?'Ativar estação':'Desativar estação');
 }
 
-// ---------- números ----------
+// ---------- índice de clima favorável ao mosquito (indicador didático do projeto) ----------
+// Pesos e faixas num lugar só, para o grupo ajustar. Só a chuva tem base forte na literatura para Recife.
+const IDX={peso:{temp:.4,chuva:.4,umid:.2},chuvaMax:20,janela:3600};
+function notaTemp(t){return t<18?0:t<25?(t-18)/7*100:t<=30?100:t<=35?100-(t-30)/5*40:t<=40?60-(t-35)/5*60:0}
+function notaUmid(h){return h<=40?0:h>=80?100:(h-40)/40*100}
+function idxClima(t,h,chuva1h){if(t==null||h==null)return null;
+  return Math.round(IDX.peso.temp*notaTemp(t)+IDX.peso.chuva*Math.min(100,chuva1h/IDX.chuvaMax*100)+IDX.peso.umid*notaUmid(h))}
+// chuva somada na janela (última hora) até cada leitura
+function chuvaJanela(){const out=[];let j=0,acc=0;
+  hist.forEach((h,i)=>{acc+=h.rainfall_mm||0;while(tOf(hist[j])<=tOf(h)-IDX.janela){acc-=hist[j].rainfall_mm||0;j++}out.push(Math.max(0,acc))});return out}
+
+// ---------- velocímetros (verde / amarelo / vermelho) ----------
+const EC={},GROUP='antece';
+function ec(id){if(!EC[id]){EC[id]=echarts.init($(id));EC[id].group=GROUP}return EC[id]}
 function trend(key){
   const v=hist.map(h=>h[key]).filter(x=>x!=null);if(v.length<4)return'';
   const a=v[v.length-1],prev=v.slice(-6,-1),m=prev.reduce((s,x)=>s+x,0)/prev.length,dl=a-m;
   return Math.abs(dl)<0.3?'→ estável':dl>0?'↑ subindo':'↓ caindo';
 }
-function showMetrics(){
-  const d=last(),bad=thBroken(d);
-  const setV=(id,v,unit,d1)=>{const e=$(id);if(v==null&&bad){e.className='val err';e.textContent='sem leitura'}else{e.className='val';e.innerHTML=v==null?'–':`${nf(v,d1)}<small>${unit}</small>`}};
-  setV('mt',d?.temperature_c,'°C',1);setV('mh',d?.relative_humidity,'%',0);
-  $('mts').className=$('mhs').className='sub'+(bad?' bad':'');
-  $('mts').textContent=bad?'sensor não responde':trend('temperature_c');
-  $('mhs').textContent=bad?'sensor não responde':trend('relative_humidity');
-  $('mr').innerHTML=d?`${nf(d.rainfall_mm??0)}<small>mm</small>`:'–';
-  const lim=rainLim();$('mrs').textContent=d?((d.rainfall_mm??0)>=lim?'acima do limite':d.rainfall_mm>0?'chovendo':'sem chuva'):'';
-  const hr=hist.filter(h=>tOf(h)>=now()-3600),sum=hr.reduce((s,h)=>s+(h.rainfall_mm||0),0);
-  $('m1').innerHTML=d?`${nf(sum)}<small>mm</small>`:'–';
-  $('m1s').textContent=d?`soma de ${hr.length} leitura${hr.length==1?'':'s'}`:'';
-  spark($('spt'),hist.map(h=>h.temperature_c),'--temp');spark($('sph'),hist.map(h=>h.relative_humidity),'--hum');
-  spark($('spr'),hist.map(h=>h.rainfall_mm),'--rain');
-  let acc=0;spark($('sp1'),hr.map(h=>acc+=(h.rainfall_mm||0)),'--rain');
+function gauge(id,v,min,max,cuts,unit,dec){
+  // cuts = [fim da zona verde, fim da zona amarela] na mesma unidade do valor
+  const f=x=>(x-min)/(max-min);
+  ec(id).setOption({series:[{type:'gauge',min,max,startAngle:200,endAngle:-20,radius:'92%',center:['50%','56%'],splitNumber:4,
+    axisLine:{lineStyle:{width:14,color:[[f(cuts[0]),css('--ok')],[f(cuts[1]),css('--warn')],[1,css('--bad')]]}},
+    pointer:{width:5,length:'60%',itemStyle:{color:css('--tx')}},anchor:{show:true,size:11,itemStyle:{color:css('--tx')}},
+    axisTick:{show:false},splitLine:{length:14,distance:-14,lineStyle:{color:'#fff',width:2}},
+    axisLabel:{distance:18,color:css('--mut'),fontSize:10,formatter:x=>x==min||x==max?'':Math.round(x)},
+    detail:{valueAnimation:true,offsetCenter:[0,'58%'],fontSize:22,fontWeight:700,color:v==null?css('--bad'):css('--tx'),
+      formatter:x=>v==null?'sem leitura':nf(x,dec)+unit},
+    title:{show:false},data:[{value:v==null?min:Math.max(min,Math.min(max,v))}]}]});
 }
-function spark(cv,vals,color){
-  const dpr=devicePixelRatio||1,W=cv.width=cv.clientWidth*dpr,H=cv.height=cv.clientHeight*dpr,c=cv.getContext('2d');
-  c.clearRect(0,0,W,H);vals=vals.slice(-40);const ok=vals.filter(v=>v!=null);if(ok.length<2)return;
-  const lo=Math.min(...ok),hi=Math.max(...ok),sp=hi-lo||1;
-  c.strokeStyle=css(color);c.lineWidth=2*dpr;c.lineJoin='round';c.beginPath();let pen=false;
-  vals.forEach((v,i)=>{if(v==null){pen=false;return}const x=i/(vals.length-1)*W,y=H-3*dpr-(v-lo)/sp*(H-6*dpr);pen?c.lineTo(x,y):c.moveTo(x,y);pen=true});c.stroke();
+function zona(v,cuts,nomes){if(v==null)return'';const z=v<cuts[0]?0:v<cuts[1]?1:2;return`<b class="z${z}">${nomes[z]}</b>`}
+function showGauges(){
+  const d=last(),off=cfg.ativo===false||!d,bad=thBroken(d),lim=rainLim(),c1h=chuvaJanela();
+  const t=off?null:d.temperature_c,h=off?null:d.relative_humidity,r=off?null:(d.rainfall_mm??0);
+  const ix=off?null:idxClima(t,h,c1h[c1h.length-1]||0);
+  const rMax=Math.max(20,Math.ceil(lim*2));
+  gauge('gT',t,10,45,[TEMP_ATENC,TEMP_ALTO],' °C',1);
+  gauge('gH',h,0,100,[40,80],' %',0);
+  gauge('gR',r,0,rMax,[0.05,lim],' mm',1);
+  gauge('gI',ix,0,100,[40,70],'',0);
+  const sep=(a,b)=>[a,b].filter(Boolean).join(' · ');
+  $('gTs').innerHTML=off?'–':bad?'<b class="z2">sensor não responde</b>':sep(zona(t,[TEMP_ATENC,TEMP_ALTO],['normal','quente','muito quente']),trend('temperature_c'));
+  $('gHs').innerHTML=off?'–':bad?'<b class="z2">sensor não responde</b>':sep(zona(h,[40,80],['ar seco','moderada','ar úmido']),trend('relative_humidity'));
+  $('gRs').innerHTML=off?'–':sep(zona(r,[0.05,lim],['sem chuva','chovendo','chuva forte']),trend('rainfall_mm'));
+  $('gIs').innerHTML=off||ix==null?'–':zona(ix,[40,70],['pouco favorável','favorável','muito favorável']);
 }
 
-// ---------- gráficos com eixo de horário, legenda e dica ----------
-const charts={};
-function chart(id,tipId,o){charts[id]={tipId,o};drawChart(id)}
-function drawChart(id,hover=-1){
-  const {o}=charts[id],cv=$(id),dpr=devicePixelRatio||1,W=cv.width=cv.clientWidth*dpr,H=cv.height=cv.clientHeight*dpr,c=cv.getContext('2d');
-  c.clearRect(0,0,W,H);const n=o.times.length;
-  const L=46*dpr,R=(o.right?46:14)*dpr,T=10*dpr,B=24*dpr,pw=W-L-R,ph=H-T-B;
-  c.font=`${11.5*dpr}px system-ui,sans-serif`;c.fillStyle=css('--mut');
-  if(!n||o.series.every(s=>s.vals.every(v=>v==null))){c.fillText(n?'Sem valores: o sensor não respondeu nestas leituras.':'Sem leituras ainda.',L,T+20*dpr);charts[id].geo=null;return}
-  const t0=o.times[0],t1=o.times[n-1],ts=t1-t0||1,X=t=>L+(n==1?pw/2:(t-t0)/ts*pw);
-  const range=(vals,extra=[])=>{const v=vals.flat().concat(extra).filter(x=>x!=null);if(!v.length)return[0,1];let lo=Math.min(...v),hi=Math.max(...v);if(o.zero)lo=Math.min(0,lo);if(hi-lo<1){hi+=.5;if(!o.zero)lo-=.5}const p=(hi-lo)*.12;return[o.zero?lo:lo-p,hi+p]};
-  const axes={l:range(o.series.filter(s=>s.axis!='r').map(s=>s.vals),o.threshold!=null?[o.threshold]:[])};
-  if(o.right)axes.r=range(o.series.filter(s=>s.axis=='r').map(s=>s.vals));
-  const Y=(v,a)=>{const[lo,hi]=axes[a];return T+ph-(v-lo)/(hi-lo)*ph};
-  // grade e rótulos
-  c.strokeStyle=css('--line');c.lineWidth=1;
-  for(let i=0;i<=4;i++){const y=T+ph*i/4;c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();
-    const[lo,hi]=axes.l,v=hi-(hi-lo)*i/4;c.textAlign='right';c.fillText(nf(v,hi-lo<5?1:0)+(o.unitL||''),L-6*dpr,y+4*dpr);
-    if(o.right){const[a,b]=axes.r,w=b-(b-a)*i/4;c.textAlign='left';c.fillText(nf(w,b-a<5?1:0)+(o.unitR||''),W-R+6*dpr,y+4*dpr)}}
-  c.textAlign='center';const k=Math.min(5,n);
-  for(let i=0;i<k;i++){const t=t0+ts*i/Math.max(k-1,1);c.fillText(hhmm(t),Math.min(Math.max(X(t),L+16*dpr),W-R-16*dpr),H-6*dpr)}
-  // linha do limite
-  if(o.threshold!=null){const y=Y(o.threshold,'l');c.strokeStyle=css('--bad');c.setLineDash([6*dpr,5*dpr]);c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.setLineDash([]);
-    c.fillStyle=css('--bad');c.textAlign='right';c.fillText('limite '+nf(o.threshold)+' mm',W-R-4*dpr,y-5*dpr)}
-  // séries
-  o.series.forEach(s=>{const col=css(s.color),a=s.axis||'l';
-    if(s.bars){const bw=Math.max(2*dpr,Math.min(14*dpr,pw/n*.7));c.fillStyle=col;
-      s.vals.forEach((v,i)=>{if(v==null)return;const x=X(o.times[i]),y=Y(v,a),y0=Y(Math.max(axes[a][0],0),a);c.fillRect(x-bw/2,Math.min(y,y0),bw,Math.max(Math.abs(y0-y),v>0?2*dpr:0))});return}
-    c.strokeStyle=col;c.lineWidth=2.2*dpr;c.lineJoin='round';c.beginPath();let pen=false;
-    s.vals.forEach((v,i)=>{if(v==null){pen=false;return}const x=X(o.times[i]),y=Y(v,a);pen?c.lineTo(x,y):c.moveTo(x,y);pen=true});c.stroke()});
-  // marcador do mouse
-  if(hover>=0){const x=X(o.times[hover]);c.strokeStyle=css('--mut');c.lineWidth=1;c.beginPath();c.moveTo(x,T);c.lineTo(x,T+ph);c.stroke();
-    o.series.forEach(s=>{const v=s.vals[hover];if(v==null||s.bars)return;c.fillStyle=css(s.color);c.beginPath();c.arc(x,Y(v,s.axis||'l'),4*dpr,0,7);c.fill()})}
-  charts[id].geo={X,dpr};
-}
-function hookChart(id){
-  const cv=$(id);
-  cv.addEventListener('mousemove',e=>{const ch=charts[id];if(!ch||!ch.geo)return;const {o}=ch,{X,dpr}=ch.geo,r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*dpr;
-    let best=0,bd=1e9;o.times.forEach((t,i)=>{const d=Math.abs(X(t)-mx);if(d<bd){bd=d;best=i}});
-    drawChart(id,best);const tip=$(ch.tipId);
-    tip.innerHTML=`<b>${hhmmss(o.times[best])}</b><br>`+o.series.map(s=>`<span style="color:${css(s.color)}">●</span> ${esc(s.name)}: ${s.vals[best]==null?'sem leitura':nf(s.vals[best],s.dec??1)+' '+s.unit}`).join('<br>');
-    tip.style.display='block';const x=X(o.times[best])/dpr;tip.style.left=Math.max(4,Math.min(x+12,r.width-tip.offsetWidth-4))+'px';tip.style.top='8px'});
-  cv.addEventListener('mouseleave',()=>{$(charts[id].tipId).style.display='none';drawChart(id)});
+// ---------- gráficos ao vivo (ECharts) ----------
+let periodoMin=60,seguir=true;
+function pontos(vals){   // [[ms, valor]], com buraco onde a placa ficou parada (não inventa medição)
+  const gap=ivNow()*3+10,out=[];   // pontos antigos vêm resumidos em blocos (span_s): o buraco só conta acima do bloco
+  hist.forEach((h,i)=>{if(i&&tOf(h)-tOf(hist[i-1])>Math.max(gap,2*Math.max(h.span_s||0,hist[i-1].span_s||0)+10))out.push([(tOf(hist[i-1])+1)*1000,null]);out.push([tOf(h)*1000,vals[i]])});return out}
+function faixas(lista){return lista.map(([a,b,nome,cor])=>[{name:nome,yAxis:a,itemStyle:{color:cor},label:{color:css('--mut'),position:'insideTopRight',fontSize:10}},{yAxis:b}])}
+const AMAR='rgba(224,161,0,.11)',VERM='rgba(217,48,37,.10)',VERD='rgba(31,157,85,.07)';
+function opcao(dados,cor,unit,dec,ymin,ymax,bands,extra={}){
+  const ult=dados.filter(p=>p[1]!=null).slice(-1);
+  const fim=hist.length?tOf(last())*1000:Date.now(),ini=periodoMin?fim-periodoMin*60000:null;
+  return {animationDurationUpdate:500,
+    grid:{left:46,right:18,top:12,bottom:26},
+    tooltip:{trigger:'axis',confine:true,axisPointer:{type:'line'},
+      formatter:ps=>{const p=ps.find(x=>x.seriesType!='effectScatter')||ps[0];return`<b>${quando(p.value[0]/1000)}</b><br>${p.value[1]==null?'sem leitura':nf(p.value[1],dec)+unit}`}},
+    xAxis:{type:'time',axisLabel:{color:css('--mut'),hideOverlap:true,formatter:{year:'{yyyy}',month:'{MM}/{yyyy}',day:'{dd}/{MM}',hour:'{HH}:{mm}',minute:'{HH}:{mm}',second:'{HH}:{mm}:{ss}',millisecond:'{HH}:{mm}:{ss}'}},axisLine:{lineStyle:{color:css('--line')}},splitLine:{show:false}},
+    yAxis:{type:'value',min:ymin,max:ymax,axisLabel:{color:css('--mut'),formatter:v=>nf(v,dec)},splitLine:{lineStyle:{color:css('--line')}}},
+    dataZoom:[{type:'inside',filterMode:'none',...(seguir?{startValue:ini??undefined,endValue:fim,start:ini?undefined:0,end:ini?undefined:100}:{})}],
+    series:[{type:'line',data:dados,showSymbol:false,connectNulls:false,lineStyle:{width:2.4,color:cor},itemStyle:{color:cor},
+        areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:cor+'55'},{offset:1,color:cor+'05'}])},
+        markArea:{silent:true,data:faixas(bands)},...extra},
+      {type:'effectScatter',data:ult,symbolSize:9,rippleEffect:{scale:3,brushType:'stroke'},itemStyle:{color:cor},z:5,tooltip:{show:false}}]};
 }
 function showCharts(){
-  const times=hist.map(tOf);
-  chart('c1','t1',{times,right:true,unitL:'°',unitR:'%',series:[
-    {name:'Temperatura',unit:'°C',color:'--temp',vals:hist.map(h=>h.temperature_c)},
-    {name:'Umidade',unit:'%',dec:0,color:'--hum',axis:'r',vals:hist.map(h=>h.relative_humidity)}]});
-  chart('c2','t2',{times,zero:true,threshold:rainLim(),series:[{name:'Chuva',unit:'mm',color:'--rain',bars:true,vals:hist.map(h=>h.rainfall_mm)}]});
+  if(!window.echarts)return;
+  const T=hist.map(h=>h.temperature_c),H=hist.map(h=>h.relative_humidity),R=hist.map(h=>h.rainfall_mm??0);
+  const c1h=chuvaJanela(),I=hist.map((h,i)=>idxClima(h.temperature_c,h.relative_humidity,c1h[i]));
+  const lim=rainLim();
+  ec('cI').setOption(opcao(pontos(I),'#7a3fb0','',0,0,100,
+    [[0,40,'pouco favorável',VERD],[40,70,'favorável',AMAR],[70,100,'muito favorável',VERM]]),true);
+  ec('cT').setOption(opcao(pontos(T),'#e07a12',' °C',1,v=>Math.floor(v.min-1),v=>Math.ceil(Math.max(v.max+1,TEMP_ATENC+1)),
+    [[TEMP_ATENC,TEMP_ALTO,'quente',AMAR],[TEMP_ALTO,60,'muito quente',VERM]]),true);
+  ec('cH').setOption(opcao(pontos(H),'#1f6fb2',' %',0,v=>Math.max(0,Math.floor(v.min-5)),v=>Math.min(100,Math.ceil(v.max+5)),
+    [[0,40,'ar seco',VERD],[40,80,'moderada',AMAR],[80,100,'ar úmido',VERM]]),true);
+  ec('cR').setOption(opcao(pontos(R),'#16968a',' mm',1,0,v=>Math.max(Math.ceil(v.max*1.15),Math.ceil(lim*1.4)),
+    [[lim,1e6,'chuva forte',VERM]],
+    {step:'end',markLine:{silent:true,symbol:'none',lineStyle:{color:css('--bad'),type:'dashed'},label:{formatter:`limite ${nf(lim)} mm`,color:css('--bad'),position:'insideEndTop'},data:[{yAxis:lim}]}}),true);
+  ['cI','cT','cH','cR'].forEach(id=>{const c=EC[id];if(!c.__z){c.__z=1;c.on('datazoom',e=>{if(!e.batch&&!e.__prog)seguir=false;marcaPeriodo()})}});
 }
+function marcaPeriodo(){document.querySelectorAll('.periodo button').forEach(b=>b.classList.toggle('sel',seguir&&+b.dataset.min===periodoMin))}
+document.querySelectorAll('.periodo button').forEach(b=>b.onclick=()=>{periodoMin=+b.dataset.min;seguir=true;marcaPeriodo();showCharts()});
+function baixarCsv(e){e.preventDefault();if(cur)location.href='/api/export.csv?station='+encodeURIComponent(cur);else toast('Nenhuma estação ainda.')}
+// ---------- modo apresentação ----------
+function toggleApres(){const on=document.body.classList.toggle('apres');$('ap').textContent=on?'Sair da apresentação':'Modo apresentação';
+  try{on?document.documentElement.requestFullscreen?.().catch(()=>{}):document.fullscreenElement&&document.exitFullscreen()}catch(_){}
+  setTimeout(()=>Object.values(EC).forEach(c=>c.resize()),350)}
+addEventListener('keydown',e=>{if(e.key=='Escape'&&document.body.classList.contains('apres'))toggleApres()});
 
 // ---------- saúde ----------
 function showHealth(){
@@ -295,7 +414,28 @@ function showHealth(){
   $('fl').textContent=d?'há '+ago(now()-tOf(d)):'–';
   $('fi').textContent=cfg.interval_s?cfg.interval_s+' s':'–';
   $('fr').textContent=nf(rainLim())+' mm';
+  const la=latencia(),pe=perdas();
+  $('fa').textContent=la==null?'–':la<0.5?'menos de 1 s':'≈ '+nf(la,1)+' s';
+  $('fp').textContent=pe==null?'–':`${pe.perd} de ${pe.esp} (${nf(pe.perd/pe.esp*100,1)}%)`;
+  showIp();
 }
+// atraso = hora que o servidor recebeu − hora que a placa mediu (relógio da placa acertado pela internet, NTP)
+function latencia(){
+  const r=hist.filter(h=>!h.span_s&&h.recv_ts).slice(-30).map(h=>h.recv_ts-(h.ts??h.timestamp)).filter(x=>x>=0&&x<600);
+  return r.length<3?null:r.reduce((a,b)=>a+b,0)/r.length}
+// perdas na última hora: pelo relógio interno da placa (uptime) dá para saber quantas leituras deveriam ter chegado
+function perdas(){
+  const r=hist.filter(h=>!h.span_s&&h.uptime_s!=null&&now()-tOf(h)<=3600);
+  const dif=[];for(let i=1;i<r.length;i++){const d=r[i].uptime_s-r[i-1].uptime_s;if(d>0)dif.push(d)}
+  if(dif.length<4)return null;
+  const iv=[...dif].sort((a,b)=>a-b)[dif.length>>1];   // intervalo típico (mediana)
+  let perd=0;dif.forEach(d=>{const f=Math.round(d/iv)-1;if(f>0&&f<=3)perd+=f});   // pausa maior = estação desativada, não perda
+  return{perd,esp:r.length+perd}}
+let ipServ=null;
+function showIp(){const d=last(),pl=d&&!stale()?d.net:null;
+  $('ip').className='pill '+(ipServ=='IPv6'&&(!pl||pl=='IPv6')?'ok':ipServ?'warn':'bad');
+  $('ip').lastElementChild.textContent=ipServ=='IPv6'&&pl=='IPv6'?'IPv6':(ipServ?'Servidor '+ipServ:'sem broker')+(pl?' · Placa '+pl:'');
+  $('ip').title='Versão de IP: servidor ↔ broker MQTT'+(pl?' e placa ↔ broker':'')}
 function setStatus(s){status=s;const on=s=='online';$('st').className='pill '+(on?'ok':s=='offline'?'bad':'');
   $('st').lastElementChild.textContent=on?'online':s=='offline'?'offline':'sem status'}
 
@@ -307,14 +447,15 @@ function evText(e){
     case'sensor_erro':{const[k,v]=d.split(': ');const nm=PART[k]||k;
       return v=='instavel'?['⚠️',`${nm}: leitura instável (mau contato)`,'warn']:['❌',`${nm} parou de responder`,'bad']}
     case'sensor_ok':{const k=d.split(': ')[0];return['✅',`${PART[k]||k} voltou a funcionar`,'ok']}
-    case'alert':return['🚨','Alerta: '+d.split(',').map(x=>x=='chuva'?'chuva acima do limite':x=='calor'?'temperatura alta':x).join(' e '),'bad'];
+    case'alert':return['🚨','Alerta: '+d.split(',').map(x=>x=='chuva'?'chuva forte (acima do limite)':x=='calor'?'temperatura alta':x).join(' e '),'bad'];
     case'cmd':return['📤','Comando enviado: '+cmdText(js),''];
-    case'ack':{const c=js&&(js.cfg||js);return['📥',c&&c.interval_s!=null?`Placa confirmou: lê a cada ${c.interval_s} s, limite de chuva ${nf(c.rain_alert_mm)} mm`:'Placa confirmou o comando','']}
+    case'ack':{const c=js&&(js.cfg||js);const at=c&&typeof c.ativo=='boolean'?(c.ativo?'estação ativada, ':'estação desativada, '):'';
+      return['📥',c&&c.interval_s!=null?`Placa confirmou: ${at}lê a cada ${c.interval_s} s, limite de chuva ${nf(c.rain_alert_mm)} mm`:'Placa confirmou o comando','']}
     case'bad_payload':return['⚠️','Mensagem inválida recebida da placa','warn'];
     default:return['•',e.kind+' '+d,''];
   }
 }
-function cmdText(c){if(!c)return'?';const p=[];if(c.restart)p.push('reiniciar a placa');if(c.interval_s!=null)p.push(`ler a cada ${c.interval_s} s`);
+function cmdText(c){if(!c)return'?';const p=[];if(c.ativo!=null)p.push(c.ativo?'ativar a estação':'desativar a estação');if(c.restart)p.push('reiniciar a placa');if(c.interval_s!=null)p.push(`ler a cada ${c.interval_s} s`);
   if(c.rain_alert_mm!=null)p.push(`limite de chuva ${nf(c.rain_alert_mm)} mm`);if(c.led!=null)p.push(c.led?'ligar LED':'desligar LED');return p.join(', ')}
 async function loadEvents(){
   const all=await j('/api/events?limit=150');
@@ -322,7 +463,7 @@ async function loadEvents(){
   const ev=all.filter(e=>!cur||e.station_id==cur).slice(0,40);
   $('ev').innerHTML=ev.length?ev.map(e=>{const[ic,txt,cls]=evText(e);return `<li><time>${hhmm(e.ts)}</time><span>${ic}</span><span class="${cls}">${esc(txt)}</span></li>`}).join(''):'<li class="empty">Nada ainda.</li>';
 }
-function learnCfg(c){if(!c)return;if(c.interval_s)cfg.interval_s=+c.interval_s;if(c.rain_alert_mm!=null)cfg.rain_alert_mm=+c.rain_alert_mm;
+function learnCfg(c){if(!c)return;if(typeof c.ativo=='boolean'){if(c.ativo!==cfg.ativo)ativoPend=0;cfg.ativo=c.ativo}if(c.interval_s)cfg.interval_s=+c.interval_s;if(c.rain_alert_mm!=null)cfg.rain_alert_mm=+c.rain_alert_mm;
   if(document.activeElement!==$('iv')&&cfg.interval_s)$('iv').value=cfg.interval_s;if(document.activeElement!==$('ra')&&cfg.rain_alert_mm!=null)$('ra').value=cfg.rain_alert_mm}
 
 // ---------- comandos ----------
@@ -335,14 +476,16 @@ function restart(){if(!cur||!confirm(`Reiniciar a placa "${cur}"?\nEla fica algu
   cmd({restart:true},'Reiniciar');$('rb').disabled=true;setTimeout(()=>$('rb').disabled=false,8000)}
 
 // ---------- dados ----------
-function renderAll(){showRisk();showMetrics();showCharts();showHealth()}
+function renderAll(){showRisk();showGauges();showCharts();showHealth()}
 async function loadStations(){
   const s=await j('/api/stations'),sel=$('sel'),keep=sel.value;
   sel.innerHTML=s.length?s.map(x=>`<option value="${esc(x.station_id)}">Estação ${esc(x.station_id)}</option>`).join(''):'<option value="">nenhuma estação</option>';
   if(keep&&s.some(x=>x.station_id==keep))sel.value=keep;cur=sel.value||null;
+  // com uma estação só não precisa escolher: mostra só o nome
+  sel.hidden=s.length<2;$('one').textContent=s.length==1?'Estação '+s[0].station_id:s.length?'':'nenhuma estação';
   const x=s.find(y=>y.station_id==cur);setStatus(x?x.status:'unknown');await loadHist();
 }
-async function loadHist(){cfg={interval_s:null,rain_alert_mm:null};hist=cur?await j('/api/telemetry?station='+encodeURIComponent(cur)+'&limit=500'):[];await loadEvents();renderAll()}
+async function loadHist(){cfg={interval_s:null,rain_alert_mm:null,ativo:null};hist=cur?await j('/api/telemetry?station='+encodeURIComponent(cur)+'&hours='+HIST_H):[];await loadEvents();renderAll()}
 $('sel').onchange=()=>{cur=$('sel').value;loadStations()};
 function connect(){
   const ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/ws');
@@ -351,22 +494,22 @@ function connect(){
   ws.onclose=()=>{set('bad','reconectando');setTimeout(connect,2000)};
   ws.onmessage=ev=>{const m=JSON.parse(ev.data);
     if(m.type=='telemetry'){if(![...$('sel').options].some(o=>o.value==m.station_id)){loadStations();return}
-      if(m.station_id!=cur)return;const p=last();hist.push(m);hist=hist.slice(-500);if(status!='online')setStatus('online');renderAll();
+      if(m.station_id!=cur)return;const p=last();hist.push(m);if(hist.length>40000)hist=hist.slice(-40000);if(status!='online')setStatus('online');renderAll();
       if(!p||JSON.stringify(p.sensors||{})!=JSON.stringify(m.sensors||{})||(m.alert&&m.alert.length))loadEvents()}
-    else if(m.type=='status'){if(m.station_id==cur)setStatus(m.status);loadEvents();if(m.status=='online'&&m.station_id==cur)toast(`Estação ${m.station_id} conectou`)}
+    else if(m.type=='status'){if(![...$('sel').options].some(o=>o.value==m.station_id)){loadStations();return}
+      if(m.station_id==cur){setStatus(m.status);showAtivo()}loadEvents();if(m.status=='online'&&m.station_id==cur)toast(`Estação ${m.station_id} conectou`)}
     else if(m.type=='ack'){if(m.station_id==cur){try{const a=JSON.parse(m.data);learnCfg(a.cfg||a)}catch(_){}renderAll()}loadEvents()}};
 }
-async function loadHealth(){try{const h=await j('/api/health');$('ip').className='pill '+(h.ip=='IPv6'?'ok':h.ip?'warn':'bad');
-  $('ip').lastElementChild.textContent=h.ip||(h.mqtt?'IP ?':'sem broker');
+async function loadHealth(){try{const h=await j('/api/health');ipServ=h.ip||(h.mqtt?'IP ?':null);showIp();
   const ch=(h.notify||[]).map(c=>c=='telegram'?'Telegram':'e-mail');
   $('nt').textContent=ch.length?`Ativo: ${ch.join(' e ')}. Avisa quando o risco fica alto, uma peça quebra ou a estação cai.`+(h.notify_error?` Último erro: ${h.notify_error}`:'')
     :'Não configurado (falta o bot do Telegram no arquivo .env do servidor).'}
-  catch(_){$('ip').className='pill bad';$('ip').lastElementChild.textContent='servidor fora'}}
+  catch(_){ipServ=null;$('ip').className='pill bad';$('ip').lastElementChild.textContent='servidor fora'}}
 async function testNotify(){try{const r=await j('/api/notify/test',{method:'POST'});toast('Aviso de teste enviado por '+r.sent.join(' e ')+'. Confira o celular.')}
   catch(e){toast('Avisos não configurados ainda.')}}
 loadStations();connect();loadHealth();
 setInterval(()=>{showRisk();showHealth()},1000);setInterval(loadHealth,10000);setInterval(loadEvents,20000);
-['c1','c2'].forEach(hookChart);addEventListener('resize',()=>{showCharts();showMetrics()});
+addEventListener('resize',()=>Object.values(EC).forEach(c=>c.resize()));
 </script>
 </body>
 </html>
