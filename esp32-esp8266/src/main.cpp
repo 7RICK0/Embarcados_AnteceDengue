@@ -201,6 +201,8 @@ static void publishAck() {
   mqtt.publish(tAck.c_str(), (const uint8_t *)b, n, false);
 }
 static void onMsg(char *topic, byte *payload, unsigned len) {
+  // o broker amqtt às vezes entrega a mensagem retida de outro tópico (o "online" do status): só vale o tópico de comando
+  if (strcmp(topic, tCmd.c_str()) != 0) return;
   JsonDocument d;
   if (deserializeJson(d, payload, len)) { Serial.println("[cmd] JSON invalido"); return; }
   xSemaphoreTake(cfgMutex, portMAX_DELAY);
@@ -237,6 +239,7 @@ static const WifiNet WIFI_NETS[] = {
 #endif
 };
 static uint8_t wifiIdx = 0;
+static uint8_t falhasServidor = 0;   // tentativas seguidas sem achar o broker na rede atual
 
 #if !defined(WIFI_WOKWI)
 #include <WiFiUdp.h>
@@ -285,16 +288,24 @@ void taskMqtt(void *) {
     esp_task_wdt_reset();
     if (WiFi.status() != WL_CONNECTED) {
       mqttUp = false;
-#if defined(USE_IPV6)
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
-      WiFi.enableIPv6();   // core 3.x (env devkit_ipv6): o cliente MQTT também conecta em endereço IPv6
-#else
+#if defined(USE_IPV6) && ESP_ARDUINO_VERSION_MAJOR < 3
       WiFi.enableIpV6();   // core 2.x: a placa ganha IPv6, mas o WiFiClient só conecta em IPv4
-#endif
 #endif
       const WifiNet &wn = WIFI_NETS[wifiIdx];
       Serial.printf("[wifi] tentando \"%s\"\n", wn.ssid);
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+      // core 3.x: a tentativa anterior continua sozinha ("sta is connecting") e a rede nova nem é tentada;
+      // desligar e religar o rádio encerra a tentativa antiga de verdade
+      WiFi.disconnect(true);
+      vTaskDelay(pdMS_TO_TICKS(500));
+      WiFi.mode(WIFI_STA);
+#if defined(USE_IPV6)
+      WiFi.enableIPv6();   // core 3.x (env devkit_ipv6): o cliente MQTT também conecta em endereço IPv6
+#endif
+#else
       WiFi.disconnect();
+      vTaskDelay(pdMS_TO_TICKS(500));
+#endif
       WiFi.begin(wn.ssid, wn.pass);
       for (int i = 0; i < 20 && WiFi.status() != WL_CONNECTED; i++) { vTaskDelay(pdMS_TO_TICKS(500)); esp_task_wdt_reset(); }
       if (WiFi.status() == WL_CONNECTED) {
@@ -312,6 +323,7 @@ void taskMqtt(void *) {
 #endif
       } else {
         Serial.printf("[wifi] \"%s\" nao conectou\n", wn.ssid);
+        WiFi.disconnect();
         wifiIdx = (wifiIdx + 1) % (sizeof WIFI_NETS / sizeof WIFI_NETS[0]);   // próxima rede da lista
         vTaskDelay(pdMS_TO_TICKS(backoff));
         backoff = min<uint32_t>(backoff * 2, 15000);
@@ -359,8 +371,20 @@ void taskMqtt(void *) {
 #endif
         backoff = 1000;
         Serial.println(netV6 ? "[mqtt] conectado por IPv6" : "[mqtt] conectado por IPv4");
+        falhasServidor = 0;
       } else {
         Serial.printf("[mqtt] falhou rc=%d\n", mqtt.state());
+        // Wi-Fi conectado, mas o notebook não está nesta rede (ex.: Wi-Fi de casa ao alcance na apresentação):
+        // depois de 3 falhas seguidas, passa para a próxima rede da lista
+        const uint8_t nRedes = sizeof WIFI_NETS / sizeof WIFI_NETS[0];
+        if (nRedes > 1 && ++falhasServidor >= 3) {
+          falhasServidor = 0;
+          wifiIdx = (wifiIdx + 1) % nRedes;
+          Serial.printf("[wifi] servidor nao encontrado nesta rede; trocando para \"%s\"\n", WIFI_NETS[wifiIdx].ssid);
+          WiFi.disconnect();
+          vTaskDelay(pdMS_TO_TICKS(500));
+          continue;
+        }
         vTaskDelay(pdMS_TO_TICKS(backoff));
         backoff = min<uint32_t>(backoff * 2, 15000);
         continue;
