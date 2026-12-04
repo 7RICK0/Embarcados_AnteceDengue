@@ -12,9 +12,11 @@ Pinos definidos em `esp32-esp8266/platformio.ini` (env `devkit`) e `esp32-esp826
 | 3,3 V para sensor e potenciômetro | 27 | GPIO27 fica em nível alto e alimenta o trilho + (a placa é larga e o pino 3V3 fica sem furinho livre na protoboard) |
 | Temperatura e umidade | 32 | DHT11: dados no GPIO32, VCC no trilho + (GPIO27), GND no GND (sensor solto de 4 pernas: resistor de 10 kΩ entre dados e +) |
 | Chuva simulada (pluviômetro) | 34 | potenciômetro: pontas no trilho + (GPIO27) e GND, pino do meio no GPIO34 (0 a 20 mm por leitura) |
-| Semáforo verde | 26 | LED RGB (cátodo comum → GND): só a perna G, resistor 47 Ω |
-| Semáforo amarelo | 25 | LED RGB: pernas R (100 Ω) e G (47 Ω) juntas no mesmo pino (vermelho + verde = amarelo) |
-| Semáforo vermelho | 33 | LED RGB: só a perna R, resistor 100 Ω |
+| Semáforo vermelho | 33 | LED vermelho comum + resistor R em série, perna curta no GND |
+| Semáforo amarelo | 25 | LED amarelo comum + resistor R em série, perna curta no GND |
+| Semáforo verde | 26 | LED verde comum + resistor R em série, perna curta no GND |
+
+Valor do resistor R dos LEDs: **não registrado** (conferir as cores do resistor na protoboard e anotar aqui). O firmware usa a corrente máxima dos pinos (`GPIO_DRIVE_CAP_3`); mesmo assim os LEDs ainda estão com pouco brilho (ver `docs/TESTES.md`).
 | Tela LCD 16x2 (módulo I2C, 0x27) | 13 (SDA), 14 (SCL) | VCC no VIN/5V, GND no GND |
 | LED link MQTT | 2 | LED azul da placa (sem fio) |
 
@@ -56,6 +58,15 @@ Fonte dos pinos da Wisdom: material da disciplina "ESP32 Prototipagem" (slide 8,
 | Sensor de som | 36 | não ligar outro sinal nesse pino |
 
 Semáforo proposto na época: LED RGB do kit na protoboard, R = GPIO25, G = GPIO26, B = GPIO33. Na montagem atual os mesmos pinos foram mantidos, mas com o vermelho no GPIO33 e o amarelo no GPIO25 (tabela acima).
+
+### Substituída: semáforo com LED RGB no DevKit (29/11)
+**O que mudou:** em 03/12 o LED RGB foi trocado por 3 LEDs comuns (verde, amarelo, vermelho), nos mesmos pinos. **Por quê:** o tipo de LED do kit não estava confirmado e o LED transparente de 2 pernas testado parecia trocar de cor sozinho, o que não serve para semáforo (registro em `docs/TESTES.md`). Ligação antiga, guardada como registro:
+
+| Função | GPIO | Ligação (29/11) |
+|---|---|---|
+| Semáforo verde | 26 | LED RGB (cátodo comum → GND): só a perna G, resistor 47 Ω |
+| Semáforo amarelo | 25 | LED RGB: pernas R (100 Ω) e G (47 Ω) juntas no mesmo pino |
+| Semáforo vermelho | 33 | LED RGB: só a perna R, resistor 100 Ω |
 
 ### Substituída: circuito do Wokwi como circuito principal (03/11)
 **O que mudou:** o circuito simulado deixou de ser o circuito de referência do projeto em 03/12, quando o esquema real (`circuito-devkit.svg`) foi desenhado. **Por quê:** o circuito real usa DHT11, potenciômetro, semáforo e LCD, que não existem na simulação. Cópia guardada em [`historico/wokwi-diagram.json`](historico/wokwi-diagram.json) e imagem em [`historico/wokwi-circuito.png`](historico/wokwi-circuito.png).

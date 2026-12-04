@@ -560,7 +560,7 @@ void setup() {
 #endif
 #if defined(USE_SEMAFORO)
   pinMode(PIN_SEM_VERDE, OUTPUT); pinMode(PIN_SEM_AMARELO, OUTPUT); pinMode(PIN_SEM_VERMELHO, OUTPUT);
-  // semáforo com LEDs RGB (o amarelo usa as cores vermelha e verde no mesmo pino): força máxima do pino
+  // semáforo (3 LEDs comuns, um por pino): força máxima do pino para dar mais brilho
   for (int p : {PIN_SEM_VERDE, PIN_SEM_AMARELO, PIN_SEM_VERMELHO}) gpio_set_drive_capability((gpio_num_t)p, GPIO_DRIVE_CAP_3);
   // teste das lâmpadas no boot: cada LED acende por 0,5 s (confere a montagem)
   for (int p : {PIN_SEM_VERDE, PIN_SEM_AMARELO, PIN_SEM_VERMELHO, PIN_LED_ALERT}) {
