@@ -13,26 +13,13 @@
 #include "secrets.h"   // antes do config.h: pode definir MQTT_HOST (IP do broker na rede de casa)
 #include "config.h"
 
-#if defined(USE_DHT22) || defined(USE_DHT11)
-  #include <DHT.h>
-  #if defined(USE_DHT11)
-    static DHT dht(PIN_DHT, DHT11);
-  #else
-    static DHT dht(PIN_DHT, DHT22);
-  #endif
-#elif defined(USE_HTU21D)
-  #include <Wire.h>
-  #include <Adafruit_HTU21DF.h>
-  static Adafruit_HTU21DF htu;
-#endif
+#include <DHT.h>
 #if defined(USE_DHT11)
+  static DHT dht(PIN_DHT, DHT11);
   #define SENSOR_TH_NAME "dht11"
-#elif defined(USE_DHT22)
-  #define SENSOR_TH_NAME "dht22"
-#elif defined(USE_HTU21D)
-  #define SENSOR_TH_NAME "htu21d"
 #else
-  #define SENSOR_TH_NAME "th_simulado"
+  static DHT dht(PIN_DHT, DHT22);
+  #define SENSOR_TH_NAME "dht22"
 #endif
 #if defined(USE_LCD)
   #include <Wire.h>
@@ -110,17 +97,7 @@ void taskRain(void *) {
 
 // ---------- Sensor ----------
 static bool readTH(float &t, float &h) {
-#if defined(USE_DHT22) || defined(USE_DHT11)
   t = dht.readTemperature(); h = dht.readHumidity();
-#elif defined(USE_HTU21D)
-  t = htu.readTemperature(); h = htu.readHumidity();
-#elif defined(USE_POT_SIM)
-  int raw = analogRead(PIN_POT);   // deslizante da Wisdom simula T/UR enquanto não há sensor
-  t = 20.0f + raw * 20.0f / 4095;  // 20–40 °C
-  h = 40.0f + raw * 55.0f / 4095;  // 40–95 %
-#else
-  t = 25.0f; h = 60.0f;
-#endif
   return !(isnan(t) || isnan(h));
 }
 #if defined(USE_POT_RAIN)
@@ -594,12 +571,7 @@ void setup() {
 #if defined(USE_LCD)
   lcdInit();
 #endif
-#if defined(USE_DHT22) || defined(USE_DHT11)
   dht.begin();
-#elif defined(USE_HTU21D)
-  Wire.begin(PIN_SDA, PIN_SCL);
-  if (!htu.begin()) Serial.println("[htu21d] nao encontrado");
-#endif
   String base = String(TOPIC_ROOT) + STATION_ID + "/";
   tTelemetry = base + "telemetry"; tStatus = base + "status"; tCmd = base + "cmd"; tAck = base + "ack";
   mqtt.setServer(MQTT_HOST, MQTT_PORT);

@@ -3,7 +3,7 @@
 Última atualização: 03/12/2026. Só está marcado como validado o que foi **executado de verdade**. Evidências em `docs/evidencias/`.
 
 ## Validado
-- [x] **Firmware compila** nos ambientes `wokwi`, `wisdom`, `wisdom_pot` e `devkit`, verificado a cada push pelo GitHub Actions (o `devkit_ipv6` compila localmente), com `espressif32@7.0.1` fixado no `platformio.ini`. A 8.0.0 (out/2026) quebrou o build no CI, por isso a versão fixa.
+- [x] **Firmware compila** nos ambientes `wokwi` e `devkit`, verificado a cada push pelo GitHub Actions (o `devkit_ipv6` compila localmente), com `espressif32@7.0.1` fixado no `platformio.ini`. A 8.0.0 (out/2026) quebrou o build no CI, por isso a versão fixa.
 - [x] **Placa física (ESP32 DevKit)**: firmware gravado pela USB (CP210x), inicializa e roda as tarefas do FreeRTOS; LED azul da placa (GPIO2) funcionando como LED de link. Evidência: Figura 2 do relatório do Check Point (`docs/Relatorio_CheckPoint_G15.pdf`).
 - [x] **Backend**: 10 testes unitários (`pytest`) passando, local e no CI (inclui a sincronização do limiar de chuva vindo do `ack`).
 - [x] **Wokwi (VS Code)**: firmware sobe, conecta no Wi-Fi `Wokwi-GUEST` e no broker público `broker.hivemq.com` (`[mqtt] conectado`). Evidência: `wokwi-vscode-mqtt-conectado.png`.
@@ -24,7 +24,7 @@
 - [ ] Troca automática de rede Wi-Fi com a placa real (a lógica existe: após 3 falhas com o broker a placa tenta a próxima rede do `secrets.h`). Falta testar com o roteador do celular em 2,4 GHz.
 - [ ] Sensor DHT22 real (o kit do grupo não tem; a montagem usa DHT11).
 - [ ] Alertas por Telegram e e-mail com envio real (só testados com envio simulado; o canal usado é o ntfy).
-- [ ] Env `devkit_ipv6` no CI (compila localmente; o CI compila `wokwi`, `wisdom`, `wisdom_pot` e `devkit`).
+- [ ] Env `devkit_ipv6` no CI (compila localmente; o CI compila `wokwi` e `devkit`). Os ambientes da placa Wisdom (`wisdom`, `wisdom_pot`) foram removidos em 03/12 e ficam no branch `entrega-1-checkpoint`..
 - [x] ~~Mosquitto real~~: validado em 03/12 (ver abaixo).
 - [x] **Montagem na protoboard do DevKit** (DHT11, potenciômetro, semáforo e tela LCD; ver `schematics/LIGACOES.md`). Validado em 03/12, ver abaixo.
 - [x] **Placa física na rede**: Wi-Fi e MQTT com o broker local (IPv4). Validado em 03/12.

@@ -130,7 +130,7 @@ def sensor_changes(station: str, sensors: dict) -> list:
     return changed
 
 
-SENSOR_NAMES = {"dht11": "Sensor DHT11", "dht22": "Sensor DHT22", "htu21d": "Sensor HTU21D",
+SENSOR_NAMES = {"dht11": "Sensor DHT11", "dht22": "Sensor DHT22",
                 "pluviometro": "Pluviômetro", "lcd": "Tela LCD"}
 
 

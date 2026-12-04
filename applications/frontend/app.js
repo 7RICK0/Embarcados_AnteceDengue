@@ -23,7 +23,7 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 // ---------- peças ----------
-const PART={dht11:'Sensor DHT11',dht22:'Sensor DHT22',htu21d:'Sensor HTU21D',th_simulado:'Temp./umidade simulada',pluviometro:'Pluviômetro (potenciômetro)',lcd:'Tela LCD'};
+const PART={dht11:'Sensor DHT11',dht22:'Sensor DHT22',pluviometro:'Pluviômetro (potenciômetro)',lcd:'Tela LCD'};
 const PART_DO={dht11:'temperatura e umidade',dht22:'temperatura e umidade',htu21d:'temperatura e umidade',pluviometro:'chuva',lcd:'mostra os valores na placa'};
 const STATE={ok:['✅','funcionando','ok'],erro:['❌','não encontrado','bad'],instavel:['⚠️','mau contato','warn'],ausente:['❌','não encontrada','bad']};
 const thBroken=d=>!!(d&&d.sensors&&Object.entries(d.sensors).some(([k,v])=>k!='pluviometro'&&k!='lcd'&&v!='ok'));

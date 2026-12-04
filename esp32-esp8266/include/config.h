@@ -25,13 +25,13 @@
 #endif
 // IPv6 (obrigatório no projeto, só na placa real; o Wokwi não simula IPv6).
 // MQTT_HOST pode ser o IPv6 do broker (ex.: "fd00::10") ou um nome com registro AAAA.
-// SPIKE: depende da versão do arduino-esp32 resolver/conectar em IPv6 com o PubSubClient. Validar na Wisdom.
+// so o env devkit_ipv6 (arduino-esp32 3.x) conecta o mqtt por ipv6; validado em 03/12
 #ifndef WIFI_WOKWI
   #define USE_IPV6 1
 #endif
 #define TOPIC_ROOT "antecedengue/v1/"
 
-// ---- Pinos (mesmo mapeamento no Wokwi e na Wisdom: LED alerta GPIO4, LED/azul GPIO18, botão GPIO27) ----
+// ---- Pinos (padrao = Wokwi; o env devkit troca pelos flags do platformio.ini) ----
 #ifndef PIN_LED_ALERT
   #define PIN_LED_ALERT 4    // -1 = sem LED de alerta (env devkit usa só o semáforo)
 #endif
@@ -41,7 +41,7 @@
 #define PIN_RAIN      27     // pluviômetro (reed) ou botão da placa simulando báscula
 #define PIN_DHT       32     // Wokwi (DHT22) e DevKit (DHT11)
 #ifndef PIN_POT
-  #define PIN_POT     39     // deslizante da Wisdom (env wisdom_pot); no DevKit o env troca para GPIO34
+  #define PIN_POT     34     // potenciometro que simula a chuva (env devkit)
 #endif
 // Semáforo de risco (3 LEDs na protoboard, um resistor cada) – env devkit
 #define PIN_SEM_VERDE    26

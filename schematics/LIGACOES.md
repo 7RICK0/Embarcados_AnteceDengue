@@ -44,7 +44,7 @@ Arquivo usado pelo simulador: `esp32-esp8266/diagram.json` (com `wokwi.toml`).
 ## Histórico
 
 ### Substituída: placa RoboCore Wisdom (plano do Check Point, 17/11)
-**O que mudou:** a estação passou a usar o ESP32 DevKit do grupo na protoboard (env `devkit`, criado em 13/11; montagem com DHT11, LCD e semáforo em 29/11). **Por quê:** o material da Wisdom não cita sensor de temperatura/umidade e os pinos vermelho/verde do LED RGB da placa não estavam documentados. O env `wisdom` continua compilando, mas não é a montagem apresentada.
+**O que mudou:** a estação passou a usar o ESP32 DevKit do grupo na protoboard (env `devkit`, criado em 13/11; montagem com DHT11, LCD e semáforo em 29/11). **Por quê:** o material da Wisdom não cita sensor de temperatura/umidade e os pinos vermelho/verde do LED RGB da placa não estavam documentados. Os envs `wisdom` e `wisdom_pot` foram removidos do firmware em 03/12 (continuam no branch `entrega-1-checkpoint`).
 
 Fonte dos pinos da Wisdom: material da disciplina "ESP32 Prototipagem" (slide 8, "E na RoboCore Wisdom?").
 
