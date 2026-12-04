@@ -23,7 +23,7 @@ Projeto da disciplina **Sistemas Embarcados** (CESAR School), a partir do desafi
 |---|---|---|
 | Artur Souto Maior Pifano Montalvão | [ArturSouto](https://github.com/ArturSouto) | Montagem física na protoboard e testes do circuito |
 | Eduardo Roma | [Duduroma](https://github.com/Duduroma) | Relatório técnico (modelo CSBC) e esquemáticos |
-| Erick Acioli Belo (representante) | [7RICK0](https://github.com/7RICK0) | Coordenação e repositório; firmware (FreeRTOS e MQTT), back-end, dashboard, integração, IPv6 e CI |
+| Erick Acioli Belo (representante) | [7RICK0](https://github.com/7RICK0) | **Coordenação geral** do projeto e do repositório; arquitetura do sistema; firmware em FreeRTOS (tarefas, fila, mutex, watchdog) e MQTT; comunicação em IPv6 de ponta a ponta (bônus); back-end (FastAPI e SQLite); dashboard em tempo real; alertas no Telegram e no ntfy (bônus); integração com a placa real, testes e CI |
 | Lui Manso | [Luivazmanso7](https://github.com/luivazmanso7) | Testes e medições (latência e perda em IPv4/IPv6) e calibração do pluviômetro |
 
 ## Como funciona
