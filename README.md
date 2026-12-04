@@ -42,15 +42,17 @@ DHT11 + potenciômetro -> ESP32 (FreeRTOS) -> semáforo de 3 LEDs e tela LCD   (
 - Quando o risco fica alto, a estação cai ou um sensor falha, o servidor avisa pelo **ntfy** e pelo **Telegram** (só na mudança de estado, sem repetir).
 
 ## Estrutura
-| Pasta | Conteúdo |
-|---|---|
-| `esp32-esp8266/` | Firmware PlatformIO (C++, Arduino-ESP32, FreeRTOS) e a simulação do Wokwi (`diagram.json`, `wokwi.toml`) |
-| `applications/backend/` | Servidor FastAPI: ponte MQTT, SQLite, REST, WebSocket, alertas e testes |
-| `applications/frontend/` | Painel (HTML, CSS e JavaScript, tempo real por WebSocket) |
-| `applications/mosquitto/` | Configuração do broker (`mosquitto-pc.conf` para o PC, IPv4 e IPv6) |
-| `applications/tools/` | `iniciar.bat` / `parar.bat` e `simulate_station.py` (estação virtual, para testar sem a placa) |
-| `schematics/` | Esquema do circuito, tabela de ligações e histórico das montagens anteriores |
-| `docs/` | Relatório final, arquitetura, protocolo MQTT, testes, evidências e relatório do Check Point |
+```
+├── README.md          # Descrição do projeto, requisitos, instruções.
+├── /docs              # Relatório em PDF (CSBC - ABNT2), arquitetura, protocolo MQTT, testes e evidências.
+├── /applications      # Códigos Backend (FastAPI + SQLite) + Frontend (painel) + Outros (Mosquitto, scripts, simulador).
+│   ├── /backend       # Servidor FastAPI: ponte MQTT, SQLite, REST, WebSocket, alertas e testes.
+│   ├── /frontend      # Painel (HTML, CSS e JavaScript, tempo real por WebSocket).
+│   ├── /mosquitto     # Configuração do broker (IPv4 e IPv6).
+│   └── /tools         # iniciar.bat, parar.bat e simulate_station.py (estação virtual).
+├── /esp32-esp8266     # Firmware do ESP32 (FreeRTOS), PlatformIO e simulação no Wokwi.
+└── /schematics        # Diagramas eletrônicos (esquema do circuito, tabela de ligações e Wokwi).
+```
 
 ## Requisitos
 - Windows com **Python 3.12** (testado nele).
