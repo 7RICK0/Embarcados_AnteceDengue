@@ -43,13 +43,13 @@ DHT11 + potenciômetro -> ESP32 (FreeRTOS) -> semáforo de 3 LEDs e tela LCD   (
 
 ## Estrutura
 ```
-├── README.md          # Descrição do projeto, requisitos, instruções.
+├── README.md
 ├── /docs              # Relatório em PDF (CSBC - ABNT2), arquitetura, protocolo MQTT, testes e evidências.
 ├── /applications      # Códigos Backend (FastAPI + SQLite) + Frontend (painel) + Outros (Mosquitto, scripts, simulador).
-│   ├── /backend       # Servidor FastAPI: ponte MQTT, SQLite, REST, WebSocket, alertas e testes.
-│   ├── /frontend      # Painel (HTML, CSS e JavaScript, tempo real por WebSocket).
-│   ├── /mosquitto     # Configuração do broker (IPv4 e IPv6).
-│   └── /tools         # iniciar.bat, parar.bat e simulate_station.py (estação virtual).
+│   ├── /backend
+│   ├── /frontend
+│   ├── /mosquitto
+│   └── /tools
 ├── /esp32-esp8266     # Firmware do ESP32 (FreeRTOS), PlatformIO e simulação no Wokwi.
 └── /schematics        # Diagramas eletrônicos (esquema do circuito, tabela de ligações e Wokwi).
 ```
