@@ -68,7 +68,7 @@ DHT11 + potenciômetro -> ESP32 (FreeRTOS) -> semáforo de 3 LEDs e tela LCD   (
 
 As leituras ficam em `applications/backend/antecedengue.db` (fora do git). O link "Baixar dados (CSV)" do painel exporta tudo, com o atraso de cada leitura.
 
-### Na apresentação
+### Apos Rodar
 - O PC precisa ficar ligado com o `iniciar.bat` aberto: a placa mede e acende o semáforo sozinha, mas quem guarda os dados e mostra o painel é o servidor.
 - Placa, PC e celular na **mesma rede**. No celular, o painel abre em `http://IP-do-PC:8000` (o IP aparece no `ipconfig`).
 - Evite redes com página de login (o ESP32 não passa por ela). Dá para cadastrar até três redes no `secrets.h` (`WIFI_SSID2`, `WIFI_SSID3`); a placa tenta uma de cada vez.
