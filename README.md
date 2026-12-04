@@ -1,5 +1,8 @@
 # AnteceDengue Station (G15)
 
+> **Histórico – Entrega 1 (Check Point, 17/11/2026).** Este branch guarda o projeto como estava na entrega do Check Point (último commit antes dela: 13/11). Não é a versão atual: a versão final está no branch `main`.
+> Correções feitas em 03/12 só neste texto, para ficar fiel ao que tinha sido testado na época: o broker validado era o `amqtt` (o Mosquitto real ainda não tinha sido testado) e o Docker não tinha sido testado.
+
 [![CI](https://github.com/7RICK0/Embarcados_AnteceDengue/actions/workflows/ci.yml/badge.svg)](https://github.com/7RICK0/Embarcados_AnteceDengue/actions/workflows/ci.yml)
 
 Estação meteorológica IoT (ESP32 + FreeRTOS + MQTT) que monitora temperatura, umidade e chuva para antecipar condições favoráveis ao *Aedes aegypti*. Projeto de **Sistemas Embarcados** – CESAR School.
@@ -31,7 +34,7 @@ ESP32 (sensores + atuadores) --MQTT--> Mosquitto --> Backend FastAPI (SQLite) --
 | `docs/` | Protocolo MQTT, plano de testes, evidências (`docs/evidencias/`) e relatório do Check Point |
 
 ## Rodando (sem hardware)
-Caminho validado (sem Docker): instale o Mosquitto e rode o backend.
+Caminho validado (sem Docker): um broker MQTT local e o backend. Nos testes de 13/11 o broker foi o `amqtt` (Python); o Mosquitto real ainda não tinha sido testado (ver `docs/TESTES.md`).
 ```bash
 cd applications/backend && pip install -r requirements.txt && uvicorn main:app   # dashboard em http://localhost:8000
 pip install paho-mqtt
@@ -40,6 +43,7 @@ python applications/tools/simulate_station.py --station rec02 --interval 3
 Com Docker (ainda não validado, ver `docs/TESTES.md`): `docker compose up --build` sobe o broker na porta 1883 e o dashboard em http://localhost:8000.
 
 ## IPv6 
+Validado em 13/11 só em loopback (`::1`), com broker `amqtt`, simulador e backend (ver `docs/TESTES.md`). O caminho com Docker abaixo ainda não tinha sido testado.
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.ipv6.yml up --build   # Docker com IPv6 ligado
 python applications/tools/simulate_station.py --host ::1 --station rec02      # simulador por IPv6

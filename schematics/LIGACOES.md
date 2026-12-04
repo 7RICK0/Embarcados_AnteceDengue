@@ -29,7 +29,7 @@ LED RGB do kit na protoboard, um resistor por canal: R = GPIO25, G = GPIO26, B =
 | Temp/UR | 32 | DHT22 |
 
 ## ESP32 DevKit (placa do grupo, env `devkit`)
-Mesma ligação do Wokwi na protoboard, exceto o LED de link, que usa o LED azul da própria placa.
+Mesma ligação do Wokwi na protoboard, exceto o LED de link, que usa o LED azul da própria placa. Em 13/11 era a ligação planejada: a montagem na protoboard ainda não tinha sido feita (ver `docs/TESTES.md`).
 | Função | GPIO | Ligação |
 |---|---|---|
 | LED alerta | 4 | LED vermelho + resistor 220 Ω → GND |
