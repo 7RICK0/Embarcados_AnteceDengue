@@ -234,7 +234,7 @@ async function cmd(b,label){if(!cur)return;try{await j('/api/cmd/'+encodeURIComp
   toast(`${label}: enviado. Esperando a placa confirmar…`);loadEvents()}catch(e){toast('Não foi possível enviar: '+e.message)}}
 const sendIv=()=>cmd({interval_s:+$('iv').value},'Intervalo de '+$('iv').value+' s');
 const sendRa=()=>cmd({rain_alert_mm:+$('ra').value},'Limite de chuva de '+$('ra').value+' mm');
-function restart(){if(!cur||!confirm(`Reiniciar a placa "${cur}"?\nEla fica alguns segundos offline e volta com a configuração padrão.`))return;
+function restart(){if(!cur||!confirm(`Reiniciar a placa "${cur}"?\nEla fica alguns segundos offline e volta com intervalo e limiar padrão (ativada ou desativada, como estava).`))return;
   cmd({restart:true},'Reiniciar');$('rb').disabled=true;setTimeout(()=>$('rb').disabled=false,8000)}
 
 // ---------- dados ----------
