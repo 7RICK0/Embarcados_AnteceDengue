@@ -28,7 +28,7 @@ def _load_env_file(path: Path):
 
 
 _load_env_file(Path(__file__).parent / ".env")
-import notify  # noqa: e402  (depois do .env para enxergar as variaveis)
+import notify  # noqa: E402  (depois do .env para enxergar as variaveis)
 
 import paho.mqtt.client as mqtt
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
