@@ -111,4 +111,6 @@ cd applications/backend && pip install pytest httpx && pytest -q   # 25 testes
 O GitHub Actions roda esses testes e compila os ambientes `wokwi` e `devkit` a cada push.
 
 ## Status
+Falta só a parte física da versão final: passar a montagem da protoboard para uma caixa de papelão já montada e soldar os fios, para a apresentação na Tech Design.
+
 O que foi validado de verdade (e o que não foi) está em [`docs/TESTES.md`](docs/TESTES.md). Histórico das montagens anteriores (placa Wisdom, LED RGB) em [`schematics/LIGACOES.md`](schematics/LIGACOES.md); o estado do Check Point fica no branch `entrega-1-checkpoint`.

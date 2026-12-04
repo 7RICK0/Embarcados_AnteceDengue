@@ -22,6 +22,7 @@
 - [ ] Interação manual no Wokwi: apertar o botão de chuva (GPIO27) até passar do limiar e ver o LED vermelho; LED azul fixo com MQTT ok.
 - [ ] `docker-compose.yml` e `docker-compose.ipv6.yml` (Docker Desktop não subiu na máquina de teste).
 - [ ] Troca automática de rede Wi-Fi com a placa real (a lógica existe: após 3 falhas com o broker a placa tenta a próxima rede do `secrets.h`). Falta testar com o roteador do celular em 2,4 GHz.
+- [ ] **Versão final da montagem**: passar a protoboard para uma caixa de papelão já montada e soldar os fios, para a apresentação na Tech Design.
 - [ ] Sensor DHT22 real (o kit do grupo não tem; a montagem usa DHT11).
 - [ ] Alerta por e-mail com envio real (só testado com envio simulado). O Telegram foi validado em 03/12 (ver abaixo).
 - [ ] Alertas do Telegram no grupo da equipe (hoje vão para o chat privado de um integrante; o bot ainda não está no grupo).
