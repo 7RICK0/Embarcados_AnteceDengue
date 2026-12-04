@@ -247,6 +247,7 @@ static const WifiNet WIFI_NETS[] = {
 };
 static uint8_t wifiIdx = 0;
 static uint8_t falhasServidor = 0;   // tentativas seguidas sem achar o broker na rede atual
+static bool servidorTemV6 = false;   // o último aviso do servidor trouxe endereço IPv6
 
 #if !defined(WIFI_WOKWI)
 #include <WiFiUdp.h>
@@ -345,6 +346,7 @@ void taskMqtt(void *) {
       bool okV6 = false;
       if (discoverBroker(brokerIp, v6, 3000)) {
         Serial.print("[mqtt] servidor achado na rede em "); Serial.println(brokerIp);
+        servidorTemV6 = v6.length() > 0;
 #if defined(USE_IPV6) && ESP_ARDUINO_VERSION_MAJOR >= 3
         // IPv6 primeiro (obrigatório no projeto); se nenhum endereço responder, segue em IPv4
         for (int a = 0; v6.length() && !okV6 && a < 3; a++) {
@@ -398,6 +400,18 @@ void taskMqtt(void *) {
       }
     }
     mqttUp = true;
+#if defined(USE_IPV6) && ESP_ARDUINO_VERSION_MAJOR >= 3 && !defined(WIFI_WOKWI)
+    // Caiu para IPv4 numa reconexão, mas o servidor tem IPv6: a cada 2 min desconecta e tenta o IPv6 de novo
+    // (as leituras esperam na fila; se o IPv6 falhar outra vez, volta para o IPv4 na hora)
+    static uint32_t emIPv4Desde = 0;
+    if (netV6 || !servidorTemV6) emIPv4Desde = millis();
+    else if (millis() - emIPv4Desde > 120000UL) {
+      Serial.println("[mqtt] em IPv4 ha 2 min; tentando voltar para o IPv6");
+      emIPv4Desde = millis();
+      mqtt.disconnect();
+      continue;
+    }
+#endif
     mqtt.loop();
     if (restartAtMs && (int32_t)(millis() - restartAtMs) >= 0) {
       mqtt.publish(tStatus.c_str(), "offline", true);   // saída limpa: o LWT não dispara, então avisa à mão
