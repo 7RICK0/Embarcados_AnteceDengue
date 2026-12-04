@@ -23,7 +23,8 @@
 - [ ] `docker-compose.yml` e `docker-compose.ipv6.yml` (Docker Desktop não subiu na máquina de teste).
 - [ ] Troca automática de rede Wi-Fi com a placa real (a lógica existe: após 3 falhas com o broker a placa tenta a próxima rede do `secrets.h`). Falta testar com o roteador do celular em 2,4 GHz.
 - [ ] Sensor DHT22 real (o kit do grupo não tem; a montagem usa DHT11).
-- [ ] Alertas por Telegram e e-mail com envio real (só testados com envio simulado; o canal usado é o ntfy).
+- [ ] Alerta por e-mail com envio real (só testado com envio simulado). O Telegram foi validado em 03/12 (ver abaixo).
+- [ ] Alertas do Telegram no grupo da equipe (hoje vão para o chat privado de um integrante; o bot ainda não está no grupo).
 - [ ] Env `devkit_ipv6` no CI (compila localmente; o CI compila `wokwi` e `devkit`). Os ambientes da placa Wisdom (`wisdom`, `wisdom_pot`) foram removidos em 03/12 e ficam no branch `entrega-1-checkpoint`..
 - [x] ~~Mosquitto real~~: validado em 03/12 (ver abaixo).
 - [x] **Montagem na protoboard do DevKit** (DHT11, potenciômetro, semáforo e tela LCD; ver `schematics/LIGACOES.md`). Validado em 03/12, ver abaixo.
@@ -66,6 +67,8 @@ Teste de bancada em passos (programa separado, fora do repo). Resultado:
 - [x] **Estado "ativo" guardado na placa (NVS)**: depois de "Reiniciar placa" pelo painel, a placa voltou ativa sozinha, sem novo comando.
 - [x] Limites de temperatura (32 °C atenção / 35 °C alto) vêm da placa no `ack` e o painel e o servidor usam os mesmos valores.
 - [x] Backend: 25 testes passando.
+- [x] **Aviso pelo Telegram (envio real)**: com `TELEGRAM_TOKEN` e `TELEGRAM_CHAT_ID` no `.env`, o servidor mostrou os canais `ntfy, telegram`. O botão de teste do painel entregou a mensagem no Telegram, e um alerta real da placa (rec01, chuva de 20,0 mm com limite de 10 mm) chegou sozinho às 21:55. Evidência: `telegram-alerta.png`.
+- [x] **Semáforo e tela nos três níveis**: verde/BAIXO (0,0 mm), amarelo/ATENÇÃO (6,4 e 7,9 mm) e vermelho/ALTO (20,0 mm), girando o potenciômetro. Evidências: `fotos/semaforo-sequencia.jpg` e `fotos/lcd-*.jpg`.
 
 ## Medições para o relatório
 | Métrica | Como medir |
