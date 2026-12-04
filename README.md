@@ -4,9 +4,13 @@
 
 Estação meteorológica IoT com ESP32 e FreeRTOS que mede temperatura, umidade e chuva, mostra o risco num semáforo de três LEDs e envia os dados por MQTT (sobre IPv6) para um servidor com painel em tempo real e alertas no celular. O objetivo é acompanhar quando o clima fica favorável ao *Aedes aegypti* em Recife.
 
+<table align="center"><tr><td align="center">
+<a href="docs/Projeto_Embarcados_Grupo15.pdf"><img src="docs/capa-relatorio.png" width="420" alt="Capa do relatório final"></a><br>
+<a href="docs/Projeto_Embarcados_Grupo15.pdf"><b>Relatório final (PDF)</b></a>
+</td></tr></table>
+
 Projeto da disciplina **Sistemas Embarcados** (CESAR School), a partir do desafio "Limitações na Antecipação de Surtos de Dengue na Cidade do Recife", do Banco de Oportunidades da Prefeitura do Recife.
 
-- **Relatório final (modelo SBC):** [`docs/Projeto_Embarcados_Grupo15.pdf`](docs/Projeto_Embarcados_Grupo15.pdf)
 - **Arquitetura e diagramas:** [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md)
 - **Protocolo MQTT:** [`docs/PROTOCOLO_MQTT.md`](docs/PROTOCOLO_MQTT.md)
 - **Testes e evidências:** [`docs/TESTES.md`](docs/TESTES.md) e [`docs/evidencias/`](docs/evidencias/)
@@ -110,7 +114,14 @@ cd applications/backend && pip install pytest httpx && pytest -q   # 25 testes
 ```
 O GitHub Actions roda esses testes e compila os ambientes `wokwi` e `devkit` a cada push.
 
+## Branches
+| Branch | Conteúdo |
+|---|---|
+| `main` | Versão final entregue em 03/12 (relatório, firmware, servidor e painel). |
+| `entrega-final` | Branch de trabalho da entrega final; hoje igual ao `main`. |
+| `entrega-1-checkpoint` | Histórico do Check Point (17/11), com a montagem antiga na placa Wisdom. |
+
 ## Status
 Falta só a parte física da versão final: passar a montagem da protoboard para uma caixa de papelão já montada e soldar os fios, para a apresentação na Tech Design.
 
-O que foi validado de verdade (e o que não foi) está em [`docs/TESTES.md`](docs/TESTES.md). Histórico das montagens anteriores (placa Wisdom, LED RGB) em [`schematics/LIGACOES.md`](schematics/LIGACOES.md); o estado do Check Point fica no branch `entrega-1-checkpoint`.
+O que foi validado de verdade (e o que não foi) está em [`docs/TESTES.md`](docs/TESTES.md). Histórico das montagens anteriores (placa Wisdom, LED RGB) em [`schematics/LIGACOES.md`](schematics/LIGACOES.md); o estado do Check Point fica no branch `entrega-1-checkpoint` (ver [Branches](#branches)).
