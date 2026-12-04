@@ -2,13 +2,17 @@
 
 [![CI](https://github.com/7RICK0/Embarcados_AnteceDengue/actions/workflows/ci.yml/badge.svg)](https://github.com/7RICK0/Embarcados_AnteceDengue/actions/workflows/ci.yml)
 
-Estação meteorológica IoT (ESP32 + FreeRTOS + MQTT) que monitora temperatura, umidade e chuva para antecipar condições favoráveis ao *Aedes aegypti*. Projeto de **Sistemas Embarcados** – CESAR School.
+Estação meteorológica IoT com ESP32 e FreeRTOS que mede temperatura, umidade e chuva, mostra o risco num semáforo de três LEDs e envia os dados por MQTT (sobre IPv6) para um servidor com painel em tempo real e alertas no celular. O objetivo é acompanhar quando o clima fica favorável ao *Aedes aegypti* em Recife.
 
-```
-ESP32 (sensores + atuadores) --MQTT--> Mosquitto --> Backend FastAPI (SQLite) --WebSocket/REST--> Dashboard
-        ^                                                                                              |
-        +------------------------------ MQTT cmd (LED, intervalo, limiar) <---------------------------+
-```
+Projeto da disciplina **Sistemas Embarcados** (CESAR School), a partir do desafio "Limitações na Antecipação de Surtos de Dengue na Cidade do Recife", do Banco de Oportunidades da Prefeitura do Recife.
+
+- **Relatório final (modelo SBC):** [`docs/Projeto_Embarcados_Grupo15.pdf`](docs/Projeto_Embarcados_Grupo15.pdf)
+- **Arquitetura e diagramas:** [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md)
+- **Protocolo MQTT:** [`docs/PROTOCOLO_MQTT.md`](docs/PROTOCOLO_MQTT.md)
+- **Testes e evidências:** [`docs/TESTES.md`](docs/TESTES.md) e [`docs/evidencias/`](docs/evidencias/)
+- **Circuito:** [`schematics/circuito-devkit.png`](schematics/circuito-devkit.png) e [`schematics/LIGACOES.md`](schematics/LIGACOES.md)
+
+![Semáforo nos três níveis de risco](docs/evidencias/fotos/semaforo-sequencia.jpg)
 
 ## Integrantes
 | Nome | GitHub | Papel |
@@ -17,66 +21,94 @@ ESP32 (sensores + atuadores) --MQTT--> Mosquitto --> Backend FastAPI (SQLite) --
 | Eduardo Roma | [Duduroma](https://github.com/Duduroma) | Relatório técnico (modelo CSBC) e esquemáticos |
 | Erick Acioli Belo (representante) | [7RICK0](https://github.com/7RICK0) | Coordenação e repositório; firmware (FreeRTOS e MQTT), back-end, dashboard, integração, IPv6 e CI |
 | Lui Manso | [Luivazmanso7](https://github.com/luivazmanso7) | Testes e medições (latência e perda em IPv4/IPv6) e calibração do pluviômetro |
-| Rodrigo Lucena | | Semáforo de risco (LED RGB) e apresentação na Mostra |
+
+## Como funciona
+```
+DHT11 + potenciômetro -> ESP32 (FreeRTOS) -> semáforo de 3 LEDs e tela LCD   (funciona sem rede)
+                            |
+                            | MQTT por IPv6 (IPv4 se faltar IPv6)
+                            v
+                    Mosquitto (porta 1883) -> servidor FastAPI + SQLite -> painel no navegador
+                                                        |
+                                                        +-> alertas no ntfy e no Telegram
+```
+- A placa lê os sensores a cada 10 s e calcula o risco sozinha: **verde** (sem chuva e temperatura normal), **amarelo** (chovendo ou ≥ 32 °C) e **vermelho** (chuva acima do limite, 10 mm por padrão, ou ≥ 35 °C).
+- **Amarelo piscando** = sensor com defeito. **Semáforo apagado** = estação desativada pelo painel.
+- O painel mostra os valores, gráficos de até 30 dias, a saúde de cada peça, o atraso das mensagens e as leituras perdidas, e envia comandos para a placa (ativar/desativar, intervalo, limite de chuva, reiniciar).
+- Quando o risco fica alto, a estação cai ou um sensor falha, o servidor avisa pelo **ntfy** e pelo **Telegram** (só na mudança de estado, sem repetir).
 
 ## Estrutura
 | Pasta | Conteúdo |
 |---|---|
-| `esp32-esp8266/` | Firmware PlatformIO (FreeRTOS), `diagram.json` + `wokwi.toml` |
-| `applications/backend/` | API FastAPI + ponte MQTT + SQLite + testes |
-| `applications/frontend/` | Dashboard (HTML/JS, tempo real via WebSocket) |
-| `applications/tools/` | `simulate_station.py` – estação virtual p/ desenvolver sem hardware; `iniciar.bat` / `parar.bat` |
-| `applications/mosquitto/` | Config do broker |
-| `schematics/` | Tabela de ligações (Wokwi e ESP32 DevKit), diagrama do Wokwi e imagem do circuito |
-| `docs/` | Protocolo MQTT, plano de testes, evidências (`docs/evidencias/`) e relatório do Check Point |
+| `esp32-esp8266/` | Firmware PlatformIO (C++, Arduino-ESP32, FreeRTOS) e a simulação do Wokwi (`diagram.json`, `wokwi.toml`) |
+| `applications/backend/` | Servidor FastAPI: ponte MQTT, SQLite, REST, WebSocket, alertas e testes |
+| `applications/frontend/` | Painel (HTML, CSS e JavaScript, tempo real por WebSocket) |
+| `applications/mosquitto/` | Configuração do broker (`mosquitto-pc.conf` para o PC, IPv4 e IPv6) |
+| `applications/tools/` | `iniciar.bat` / `parar.bat` e `simulate_station.py` (estação virtual, para testar sem a placa) |
+| `schematics/` | Esquema do circuito, tabela de ligações e histórico das montagens anteriores |
+| `docs/` | Relatório final, arquitetura, protocolo MQTT, testes, evidências e relatório do Check Point |
 
-## Rodando no Windows (atalho)
-`applications/tools/iniciar.bat` liga o broker (amqtt, instalado sozinho na primeira vez em `applications/.broker-venv`), o servidor e abre o dashboard em http://127.0.0.1:8000. `parar.bat` desliga tudo. A placa acha o PC sozinha na rede (ver `docs/PROTOCOLO_MQTT.md`).
+## Requisitos
+- Windows com **Python 3.12** (testado nele).
+- **Mosquitto** no PC: `winget install EclipseFoundation.Mosquitto`. Sem ele, o `iniciar.bat` usa um broker em Python (amqtt), instalado sozinho na primeira vez.
+- **VS Code com PlatformIO** para gravar o firmware.
+- Placa **ESP32 DevKit V1** montada como em `schematics/LIGACOES.md`.
 
-O atalho já liga o **IPv6**: o broker escuta em IPv4 e IPv6, o servidor fala com o broker por `::1` e o painel abre também em `http://[::1]:8000`. O selo no topo do painel mostra a versão de IP do servidor e da placa.
+## Rodando o sistema
+1. Configure o Wi-Fi da placa: copie `esp32-esp8266/include/secrets.example.h` para `secrets.h` e preencha o nome e a senha da rede (**o `secrets.h` não vai para o git**). A rede precisa ser **2,4 GHz**.
+2. Grave o firmware (ver [Firmware](#firmware)).
+3. Rode `applications\tools\iniciar.bat`. Ele liga o broker e o servidor e abre o painel em http://127.0.0.1:8000. `parar.bat` desliga tudo.
+4. Ligue a placa na mesma rede do PC. Ela **acha o servidor sozinha** (aviso UDP na porta 47474), sem gravar IP no firmware.
 
-As leituras ficam guardadas em `applications/backend/antecedengue.db` (fora do git). Ao reabrir, o painel mostra os últimos 30 dias, e o link "Baixar dados (CSV)" gera a planilha com tudo, incluindo o atraso de cada leitura.
+As leituras ficam em `applications/backend/antecedengue.db` (fora do git). O link "Baixar dados (CSV)" do painel exporta tudo, com o atraso de cada leitura.
 
-## Rede na apresentação (Wi-Fi)
-- **O notebook precisa estar ligado** com o `iniciar.bat` aberto: a placa só mede e envia; quem guarda os dados e mostra o dashboard é o servidor no notebook.
-- **Placa, notebook e celular precisam estar na mesma rede Wi-Fi.** No celular, o dashboard abre em `http://IP-do-notebook:8000` (o IP aparece com `ipconfig`).
-- **Evitar o Wi-Fi da faculdade:** redes com página de login não funcionam no ESP32, e redes que isolam os aparelhos impedem a placa de achar o notebook.
-- **Usar o roteador do celular:** ligar o roteador, conectar o notebook nele e deixar o nome e a senha como segunda rede no `secrets.h` (`WIFI_SSID2` / `WIFI_PASS2`). A placa tenta as redes em sequência e acha o notebook sozinha, sem regravar o IP.
-- O nome da rede diferencia maiúsculas e minúsculas: copiar exatamente como aparece no celular.
+### Na apresentação
+- O PC precisa ficar ligado com o `iniciar.bat` aberto: a placa mede e acende o semáforo sozinha, mas quem guarda os dados e mostra o painel é o servidor.
+- Placa, PC e celular na **mesma rede**. No celular, o painel abre em `http://IP-do-PC:8000` (o IP aparece no `ipconfig`).
+- Evite redes com página de login (o ESP32 não passa por ela). Dá para cadastrar até três redes no `secrets.h` (`WIFI_SSID2`, `WIFI_SSID3`); a placa tenta uma de cada vez.
+- O botão **"Modo apresentação"** do painel deixa a tela limpa para projetar.
 
-## Rodando (sem hardware)
-Caminho validado (sem Docker): instale o Mosquitto e rode o backend.
+## Alertas no celular (bônus)
+Copie `applications/backend/.env.example` para `.env` (fica fora do git) e preencha o que for usar. O servidor lê o arquivo ao iniciar.
+
+- **ntfy** (sem conta): escolha um nome difícil de adivinhar em `NTFY_TOPIC`, instale o app ntfy e assine o mesmo nome.
+- **Telegram**:
+  1. No Telegram, fale com o **@BotFather**, mande `/newbot` e copie o token para `TELEGRAM_TOKEN`.
+  2. Abra a conversa com o seu bot e mande qualquer mensagem.
+  3. Abra `https://api.telegram.org/bot<TOKEN>/getUpdates` no navegador e copie o número em `"chat":{"id":...}` para `TELEGRAM_CHAT_ID`. Para avisar um grupo, adicione o bot ao grupo, mande uma mensagem lá e use o id do grupo (começa com `-`).
+- **E-mail** (opcional, ainda não testado com envio real): campos `SMTP_*` e `ALERT_EMAIL_TO`.
+
+O botão **"Mandar aviso de teste"** do painel confere se os canais estão funcionando. **Nunca publique o `.env`**: o token do Telegram dá controle do bot.
+
+## IPv6
+- O broker escuta em IPv4 e IPv6 (`[::]:1883`), o servidor fala com ele por `::1` e o painel atende em `http://[::1]:8000`.
+- Com o ambiente `devkit_ipv6`, a placa recebe o IPv6 do PC no aviso UDP e conecta por ele (endereço `fe80::` com a zona da interface). Se o IPv6 falhar, usa IPv4 para não parar de enviar e tenta voltar ao IPv6 a cada 2 minutos.
+- O selo no topo do painel mostra se a placa e o servidor estão em IPv4 ou IPv6. Provas em `docs/TESTES.md` e `docs/evidencias/dashboard-placa-ipv6.png`.
+
+## Firmware
+| Ambiente | Para quê | Comando |
+|---|---|---|
+| `devkit_ipv6` | **Placa do grupo, com IPv6 (usar na apresentação).** arduino-esp32 3.1.3 | `pio run -d esp32-esp8266 -e devkit_ipv6 -t upload` |
+| `devkit` | Mesma montagem, com arduino-esp32 2.0.17 (MQTT só em IPv4) | `pio run -d esp32-esp8266 -e devkit -t upload` |
+| `wokwi` | Simulação no VS Code (DHT22 e botão de chuva) | `pio run -d esp32-esp8266 -e wokwi` |
+
+Monitor serial: `pio device monitor -d esp32-esp8266 -b 115200`.
+
+**Simulação no Wokwi:** compile o `wokwi`, abra `esp32-esp8266/` no VS Code com a extensão Wokwi Simulator e clique em ▶ no `diagram.json`. A simulação publica no broker público `broker.hivemq.com`; para ver no painel, rode o servidor com `MQTT_HOST=broker.hivemq.com`.
+
+## Sem a placa
 ```bash
-cd applications/backend && pip install -r requirements.txt && uvicorn main:app   # dashboard em http://localhost:8000
-pip install paho-mqtt
-python applications/tools/simulate_station.py --station rec02 --interval 3
+cd applications/backend && pip install -r requirements.txt && python main.py   # painel em http://127.0.0.1:8000
+python applications/tools/simulate_station.py --station rec02 --interval 3      # estação virtual
+python applications/tools/simulate_station.py --host ::1 --station rec02        # a mesma, por IPv6
 ```
-Com Docker (ainda não validado, ver `docs/TESTES.md`): `docker compose up --build` sobe o broker na porta 1883 e o dashboard em http://localhost:8000.
-
-## IPv6 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.ipv6.yml up --build   # Docker com IPv6 ligado
-python applications/tools/simulate_station.py --host ::1 --station rec02      # simulador por IPv6
-```
-O dashboard mostra o badge **IPv6/IPv4** (versão de IP da conexão backend↔broker). Detalhes e pontos a validar em `docs/PROTOCOLO_MQTT.md`.
+Os arquivos `docker-compose.yml` e `docker-compose.ipv6.yml` existem, mas **ainda não foram validados** (ver `docs/TESTES.md`).
 
 ## Testes
 ```bash
-cd applications/backend && pip install pytest httpx && pytest -q
+cd applications/backend && pip install pytest httpx && pytest -q   # 25 testes
 ```
-O GitHub Actions roda os testes do backend e compila todos os ambientes do firmware a cada push.
-
-## Firmware
-1. `cp esp32-esp8266/include/secrets.example.h esp32-esp8266/include/secrets.h` e preencha (**não commitar**).
-2. Ajuste `MQTT_HOST` / `STATION_ID` em `include/config.h`.
-3. Simulação: `pio run -e wokwi`, abra `esp32-esp8266/` no VS Code com a extensão **Wokwi Simulator** e clique em ▶ no `diagram.json` (o `wokwi.toml` carrega o firmware compilado pelo PlatformIO; o editor do site wokwi.com não serve para este projeto).
-4. Para ver a simulação no dashboard: rode o backend com `MQTT_HOST=broker.hivemq.com` (o firmware do Wokwi publica nesse broker público como `rec01`).
-
-| Ambiente | Placa | Gravar |
-|---|---|---|
-| `devkit` | ESP32 DevKit na protoboard (placa do grupo): DHT11 mede T/UR, potenciômetro simula o pluviômetro, semáforo de 3 LEDs e tela LCD. Ligação em `schematics/LIGACOES.md` | `pio run -e devkit -t upload` |
-| `devkit_ipv6` | **Usar este na apresentação.** Mesma montagem do `devkit`, com arduino-esp32 3.1.3: a placa conecta no broker por IPv6 (volta para IPv4 sozinha se não der) | `pio run -e devkit_ipv6 -t upload` |
-| `wokwi` | Simulação | `pio run -e wokwi` |
+O GitHub Actions roda esses testes e compila os ambientes `wokwi` e `devkit` a cada push.
 
 ## Status
-Ver `docs/TESTES.md` para o que foi validado e o que ainda falta testar na placa. Relatório do Check Point: `docs/Relatorio_CheckPoint_G15.pdf`.
+O que foi validado de verdade (e o que não foi) está em [`docs/TESTES.md`](docs/TESTES.md). Histórico das montagens anteriores (placa Wisdom, LED RGB) em [`schematics/LIGACOES.md`](schematics/LIGACOES.md); o estado do Check Point fica no branch `entrega-1-checkpoint`.

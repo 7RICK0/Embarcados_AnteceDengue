@@ -11,7 +11,7 @@ flowchart LR
   F == "MQTT por IPv6<br/>(IPv4 se faltar IPv6)" ==> B[("Broker Mosquitto<br/>:1883 no notebook")]
   B == "MQTT por IPv6 (::1)" ==> API["Servidor FastAPI :8000<br/>+ SQLite antecedengue.db"]
   API == "WebSocket e HTTP" ==> D["Painel no navegador"]
-  API -- "HTTPS, só com risco alto" --> N["ntfy.sh<br/>aviso no celular"]
+  API -- "HTTPS, só com risco alto" --> N["ntfy.sh e Telegram<br/>aviso no celular"]
 ```
 
 Para achar o broker sem IP fixo, o servidor anuncia o endereço do broker a cada 2 segundos por UDP (porta 47474) na rede local; a placa escuta esse aviso ao ligar (seção 2).
