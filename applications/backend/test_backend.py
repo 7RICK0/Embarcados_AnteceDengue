@@ -3,7 +3,7 @@ import os
 
 os.environ["DISABLE_MQTT"] = "1"
 os.environ["DB_PATH"] = ":memory:"
-# os testes não usam os avisos configurados no .env deste PC (vazio = desligado)
+# os testes nao usam os avisos configurados no .env deste pc (vazio = desligado)
 for _k in ("NTFY_TOPIC", "TELEGRAM_TOKEN", "TELEGRAM_CHAT_ID", "SMTP_HOST", "ALERT_EMAIL_TO"):
     os.environ[_k] = ""
 
@@ -46,7 +46,7 @@ def test_rain_alert_follows_board_ack():
     assert pub("rec01", "telemetry", {"rainfall_mm": 6})["alert"] == []
     pub("rec01", "ack", {"interval_s": 10, "rain_alert_mm": 5, "led": False})   # formato do firmware
     assert pub("rec01", "telemetry", {"rainfall_mm": 6})["alert"] == ["chuva"]
-    assert pub("rec02", "telemetry", {"rainfall_mm": 6})["alert"] == []          # outra estação: padrão
+    assert pub("rec02", "telemetry", {"rainfall_mm": 6})["alert"] == []          # outra estacao: padrao
     pub("rec02", "ack", {"applied": {}, "cfg": {"rain_alert_mm": 2.0}})          # formato do simulador
     assert pub("rec02", "telemetry", {"rainfall_mm": 3})["alert"] == ["chuva"]
 
@@ -89,17 +89,17 @@ def test_cmd_validation():
     with TestClient(main.app) as c:
         assert c.post("/api/cmd/rec01", json={}).status_code == 400
         assert c.post("/api/cmd/rec01", json={"interval_s": 1}).status_code == 422
-        assert c.post("/api/cmd/rec01", json={"led": True}).status_code == 503  # sem MQTT nos testes
+        assert c.post("/api/cmd/rec01", json={"led": True}).status_code == 503  # sem mqtt nos testes
 
 
 def test_health_reports_ip_family():
     with TestClient(main.app) as c:
         h = c.get("/api/health").json()
-        assert h["ok"] is True and "ip" in h and h["ip"] is None   # MQTT desligado nos testes
+        assert h["ok"] is True and "ip" in h and h["ip"] is None   # mqtt desligado nos testes
 
 
 def test_sensor_error_reported_and_logged():
-    # placa com o DHT11 sem resposta: T/UR nulos, mas a leitura chega com o estado das peças
+    # placa com o dht11 sem resposta: t/ur nulos, mas a leitura chega com o estado das pecas
     r = pub("rec01", "telemetry", {"temperature_c": None, "relative_humidity": None, "rainfall_mm": 3,
                                    "sensors": {"dht11": "erro", "pluviometro": "ok", "lcd": "ok"},
                                    "fault": True, "uptime_s": 42})
@@ -109,7 +109,7 @@ def test_sensor_error_reported_and_logged():
                                "sensors": {"dht11": "ok", "pluviometro": "ok", "lcd": "ok"}})
     with TestClient(main.app) as c:
         kinds = [(e["kind"], e["detail"]) for e in reversed(c.get("/api/events").json())]
-        assert kinds == [("sensor_erro", "dht11: erro"), ("sensor_ok", "dht11: ok")]   # só nas mudanças
+        assert kinds == [("sensor_erro", "dht11: erro"), ("sensor_ok", "dht11: ok")]   # so nas mudancas
         st = c.get("/api/stations").json()[0]
         assert st["sensors"]["dht11"] == "ok" and st["fault"] is False
         hist = c.get("/api/telemetry", params={"station": "rec01"}).json()
@@ -137,7 +137,7 @@ def test_old_database_gets_new_columns(tmp_path):
 
 @pytest.fixture
 def avisos(monkeypatch):
-    """Telegram de mentira: guarda as mensagens em vez de mandar (sem internet nos testes)."""
+    """telegram de mentira: guarda as mensagens em vez de mandar (sem internet nos testes)."""
     import notify
     caixa = []
     monkeypatch.setenv("TELEGRAM_TOKEN", "x")
@@ -150,8 +150,8 @@ def avisos(monkeypatch):
 
 
 def test_notify_only_on_changes(avisos):
-    pub("rec01", "telemetry", {"rainfall_mm": 12, "temperature_c": 28})   # começa o alerta
-    pub("rec01", "telemetry", {"rainfall_mm": 15, "temperature_c": 28})   # continua: não repete
+    pub("rec01", "telemetry", {"rainfall_mm": 12, "temperature_c": 28})   # comeca o alerta
+    pub("rec01", "telemetry", {"rainfall_mm": 15, "temperature_c": 28})   # continua: nao repete
     pub("rec01", "telemetry", {"rainfall_mm": 0, "temperature_c": 28})    # acabou
     assert len(avisos) == 2
     assert "Risco para a dengue" in avisos[0] and "12 mm" in avisos[0] and "Estação rec01" in avisos[0]
@@ -185,7 +185,7 @@ def test_notify_off_without_config(monkeypatch):
 
 
 def test_station_listed_before_first_reading():
-    # placa liga desativada: conecta (status online) mas ainda não manda leitura
+    # placa liga desativada: conecta (status online) mas ainda nao manda leitura
     pub("rec02", "status", "online")
     with TestClient(main.app) as c:
         st = c.get("/api/stations").json()
@@ -221,7 +221,7 @@ def _grava(station, recv_ts, temp, chuva):
 def test_history_by_hours_keeps_old_data_summarized():
     import time
     agora = int(time.time())
-    for i in range(3000):                       # 3000 leituras antigas (3 a 12 h atrás)
+    for i in range(3000):                       # 3000 leituras antigas (3 a 12 h atras)
         _grava("rec01", agora - 12 * 3600 + i * 10, 25 + (i % 2), 20 if i == 1500 else 0)
     for i in range(30):                         # 30 leituras recentes
         _grava("rec01", agora - 300 + i * 10, 30, 0)
@@ -230,7 +230,7 @@ def test_history_by_hours_keeps_old_data_summarized():
         recentes = [x for x in h if "span_s" not in x]
         antigas = [x for x in h if "span_s" in x]
         assert len(recentes) == 30 and 0 < len(antigas) <= main.MAX_OLD_POINTS
-        assert max(x["rainfall_mm"] for x in antigas) == 20       # resumo não esconde a chuva forte
+        assert max(x["rainfall_mm"] for x in antigas) == 20       # resumo nao esconde a chuva forte
         assert all(25 <= x["temperature_c"] <= 26 for x in antigas)
         assert [x["recv_ts"] for x in h] == sorted(x["recv_ts"] for x in h)
         assert len(c.get("/api/telemetry", params={"station": "rec01", "hours": 1}).json()) == 30
@@ -248,7 +248,7 @@ def test_export_csv():
 
 def test_board_ip_version_saved():
     pub("rec01", "telemetry", {"temperature_c": 28, "net": "IPv6"})
-    pub("rec01", "telemetry", {"temperature_c": 28, "net": "<script>"})   # valor estranho é ignorado
+    pub("rec01", "telemetry", {"temperature_c": 28, "net": "<script>"})   # valor estranho e ignorado
     with TestClient(main.app) as c:
         h = c.get("/api/telemetry", params={"station": "rec01"}).json()
         assert [x["net"] for x in h] == ["IPv6", None]

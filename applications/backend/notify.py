@@ -1,13 +1,13 @@
-"""Avisos fora do painel (bônus do edital: alertas por app de mensagem / e-mail).
+"""avisos fora do painel (bonus do edital: alertas por app de mensagem / e-mail).
 
-Liga sozinho se as variáveis existirem (no ambiente ou no arquivo applications/backend/.env):
-  ntfy:     NTFY_TOPIC (nome do canal; no celular, app "ntfy" > assinar esse nome). Sem conta e sem token.
-            NTFY_SERVER muda o servidor (padrão https://ntfy.sh)
-  Telegram: TELEGRAM_TOKEN (do @BotFather) e TELEGRAM_CHAT_ID (quem recebe)
-  E-mail:   SMTP_HOST, SMTP_PORT (587), SMTP_USER, SMTP_PASS, ALERT_EMAIL_TO
-Só avisa quando algo MUDA (começou/acabou alerta, peça quebrou/voltou, estação caiu/voltou),
-e no máximo 1 aviso igual por estação a cada NOTIFY_COOLDOWN_S segundos (padrão 300).
-O envio roda numa thread separada: se a internet cair, o backend continua funcionando.
+liga sozinho se as variaveis existirem (no ambiente ou no arquivo applications/backend/.env):
+  ntfy:     NTFY_TOPIC (nome do canal; no celular, app "ntfy" > assinar esse nome). sem conta e sem token.
+            NTFY_SERVER muda o servidor (padrao https://ntfy.sh)
+  telegram: TELEGRAM_TOKEN (do @botfather) e TELEGRAM_CHAT_ID (quem recebe)
+  e-mail:   SMTP_HOST, SMTP_PORT (587), SMTP_USER, SMTP_PASS, ALERT_EMAIL_TO
+so avisa quando algo muda (comecou/acabou alerta, peca quebrou/voltou, estacao caiu/voltou),
+e no maximo 1 aviso igual por estacao a cada NOTIFY_COOLDOWN_S segundos (padrao 300).
+o envio roda numa thread separada: se a internet cair, o backend continua funcionando.
 """
 import json
 import os
@@ -19,7 +19,7 @@ import urllib.request
 from email.message import EmailMessage
 
 COOLDOWN_S = int(os.getenv("NOTIFY_COOLDOWN_S", "300"))
-_last: dict = {}            # (estação, tipo) -> instante do último aviso
+_last: dict = {}            # (estacao, tipo) -> instante do ultimo aviso
 _lock = threading.Lock()
 last_error: str | None = None
 
@@ -45,7 +45,7 @@ def ntfy_url() -> str | None:
 
 
 def _ntfy(text: str):
-    """Notificação no celular pelo app ntfy (o servidor só faz um POST com o texto)."""
+    """notificacao no celular pelo app ntfy (o servidor so faz um post com o texto)."""
     alerta = text.startswith(("🚨", "❌", "⚠️", "🔌 Estação desconectou"))
     req = urllib.request.Request(ntfy_url(), data=text.encode("utf-8"), headers={
         "Title": "AnteceDengue", "Priority": "high" if alerta else "default",
@@ -90,7 +90,7 @@ def _deliver(text: str):
 
 
 def send(station: str, kind: str, text: str, force: bool = False) -> bool:
-    """Agenda o aviso. Devolve False se não há canal configurado ou se está no intervalo mínimo."""
+    """agenda o aviso. devolve false se nao ha canal configurado ou se esta no intervalo minimo."""
     if not channels():
         return False
     now = time.time()

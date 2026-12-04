@@ -1,9 +1,9 @@
-"""AnteceDengue – backend: ponte MQTT -> SQLite -> API REST/WebSocket.
+"""antecedengue - backend: ponte mqtt -> sqlite -> api rest/websocket.
 
-Uso local:  uvicorn main:app --reload            (IPv6: uvicorn main:app --host ::)
-IPv6:       MQTT_HOST pode ser um endereço IPv6 literal (ex.: ::1) ou um nome com registro AAAA.
-Variáveis:  MQTT_HOST, MQTT_PORT, MQTT_USER, MQTT_PASS, DB_PATH, RAIN_ALERT_MM, TEMP_ALERT_C
-            e as de aviso (Telegram/e-mail) descritas em notify.py. Podem ficar em applications/backend/.env
+uso local:  uvicorn main:app --reload            (ipv6: uvicorn main:app --host ::)
+ipv6:       MQTT_HOST pode ser um endereco ipv6 literal (ex.: ::1) ou um nome com registro aaaa.
+variaveis:  MQTT_HOST, MQTT_PORT, MQTT_USER, MQTT_PASS, DB_PATH, RAIN_ALERT_MM, TEMP_ALERT_C
+            e as de aviso (telegram/e-mail) descritas em notify.py. podem ficar em applications/backend/.env
 """
 import asyncio
 import json
@@ -17,7 +17,7 @@ from pathlib import Path
 
 
 def _load_env_file(path: Path):
-    """Lê CHAVE=valor do .env (fora do git) sem sobrescrever o que já veio do ambiente."""
+    """le chave=valor do .env (fora do git) sem sobrescrever o que ja veio do ambiente."""
     if not path.exists():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -28,7 +28,7 @@ def _load_env_file(path: Path):
 
 
 _load_env_file(Path(__file__).parent / ".env")
-import notify  # noqa: E402  (depois do .env para enxergar as variáveis)
+import notify  # noqa: e402  (depois do .env para enxergar as variaveis)
 
 import paho.mqtt.client as mqtt
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -54,8 +54,8 @@ _mqtt = None
 _status: dict = {}  # station_id -> "online"/"offline"
 _rain_alert: dict = {}  # station_id -> limiar de chuva efetivo informado pela placa no ack
 _temp_alert: dict = {}  # station_id -> limite de calor (temp_alerta_c) informado pela placa no ack
-_sensors: dict = {}  # station_id -> {"dht11": "ok"|"erro", ...} da última telemetria (para eventos de mudança)
-_alerting: dict = {}  # station_id -> estava em alerta na leitura anterior (aviso só no começo/fim)
+_sensors: dict = {}  # station_id -> {"dht11": "ok"|"erro", ...} da ultima telemetria (para eventos de mudanca)
+_alerting: dict = {}  # station_id -> estava em alerta na leitura anterior (aviso so no comeco/fim)
 SENSOR_OK = "ok"
 
 
@@ -75,7 +75,7 @@ def init_db(path=None):
           id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, station_id TEXT, kind TEXT, detail TEXT);
         """
     )
-    # colunas novas (estado das peças); ALTER para bancos criados antes desta versão
+    # colunas novas (estado das pecas); alter para bancos criados antes desta versao
     cols = {r["name"] for r in _db.execute("PRAGMA table_info(telemetry)")}
     for col, typ in (("sensors", "TEXT"), ("fault", "INTEGER DEFAULT 0"), ("uptime_s", "INTEGER"), ("net", "TEXT")):
         if col not in cols:
@@ -90,7 +90,7 @@ def init_db(path=None):
 
 
 def learn_rain_alert(station: str, text: str):
-    """Guarda o limiar de chuva do ack (firmware: no topo; simulador: em "cfg")."""
+    """guarda o limiar de chuva do ack (firmware: no topo; simulador: em "cfg")."""
     try:
         d = json.loads(text)
     except ValueError:
@@ -101,7 +101,7 @@ def learn_rain_alert(station: str, text: str):
     v = cfg.get("rain_alert_mm")
     if isinstance(v, (int, float)) and not isinstance(v, bool):
         _rain_alert[station] = float(v)
-    t = cfg.get("temp_alerta_c")   # a placa é a fonte dos limites (config.h); TEMP_ALERT_C fica como padrão
+    t = cfg.get("temp_alerta_c")   # a placa e a fonte dos limites (config.h); TEMP_ALERT_C fica como padrao
     if isinstance(t, (int, float)) and not isinstance(t, bool):
         _temp_alert[station] = float(t)
 
@@ -116,16 +116,16 @@ def compute_alert(d: dict, station: str | None = None) -> list:
 
 
 def parse_sensors(v) -> dict:
-    """Aceita só {"nome": "estado"} com textos curtos (o payload vem de fora)."""
+    """aceita so {"nome": "estado"} com textos curtos (o payload vem de fora)."""
     if not isinstance(v, dict):
         return {}
     return {str(k)[:24]: str(x)[:16] for k, x in list(v.items())[:10] if isinstance(x, str)}
 
 
 def sensor_changes(station: str, sensors: dict) -> list:
-    """Compara com a leitura anterior e devolve [(peça, estado)] que mudaram."""
+    """compara com a leitura anterior e devolve [(peca, estado)] que mudaram."""
     before = _sensors.get(station, {})
-    changed = [(k, v) for k, v in sensors.items() if before.get(k, SENSOR_OK) != v]   # 1ª vez: só avisa se veio com erro
+    changed = [(k, v) for k, v in sensors.items() if before.get(k, SENSOR_OK) != v]   # 1a vez: so avisa se veio com erro
     _sensors[station] = sensors
     return changed
 
@@ -135,7 +135,7 @@ SENSOR_NAMES = {"dht11": "Sensor DHT11", "dht22": "Sensor DHT22",
 
 
 def alert_message(station: str, d: dict, reasons: list):
-    """Avisa por Telegram/e-mail quando o alerta COMEÇA e quando ACABA (não a cada leitura)."""
+    """avisa por telegram/e-mail quando o alerta comeca e quando acaba (nao a cada leitura)."""
     was = _alerting.get(station, False)
     _alerting[station] = bool(reasons)
     if reasons and not was:
@@ -159,7 +159,7 @@ def log_event(station, kind, detail=""):
 
 
 def handle_message(topic: str, payload: bytes):
-    """Processa uma mensagem MQTT. Retorna dict para broadcast ou None."""
+    """processa uma mensagem mqtt. retorna dict para broadcast ou none."""
     parts = topic.split("/")
     if len(parts) != 4 or "/".join(parts[:2]) != ROOT:
         return None
@@ -171,7 +171,7 @@ def handle_message(topic: str, payload: bytes):
             before = _status.get(station)
             _status[station] = st
             log_event(station, "status", st)
-            if before and before != st:   # só na mudança (o broker reenvia o status retido a cada conexão)
+            if before and before != st:   # so na mudanca (o broker reenvia o status retido a cada conexao)
                 notify.send(station, "status", "🔌 Estação desconectou: sem dados até ela voltar."
                             if st == "offline" else "🔌 Estação voltou a se conectar.")
             return {"type": "status", "station_id": station, "status": st}
@@ -193,7 +193,7 @@ def handle_message(topic: str, payload: bytes):
     sensors = parse_sensors(d.get("sensors"))
     fault = bool(d.get("fault")) or any(v != SENSOR_OK for v in sensors.values())
     uptime = d.get("uptime_s") if isinstance(d.get("uptime_s"), int) else None
-    net = d.get("net") if d.get("net") in ("IPv4", "IPv6") else None   # versão de IP placa -> broker
+    net = d.get("net") if d.get("net") in ("IPv4", "IPv6") else None   # versao de ip placa -> broker
     now = int(time.time())
     row = (station, int(d.get("timestamp") or now), now,
            d.get("temperature_c"), d.get("relative_humidity"), d.get("rainfall_mm"),
@@ -240,13 +240,13 @@ def _on_connect(c, userdata, flags, rc, props=None):
 def _on_message(c, userdata, msg):
     try:
         _broadcast(handle_message(msg.topic, msg.payload))
-    except Exception as e:  # nunca derrubar a thread MQTT
+    except Exception as e:  # nunca derrubar a thread mqtt
         print("erro handle_message:", e)
 
 
 def start_mqtt():
     global _mqtt
-    _mqtt = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"antecedengue-backend-{os.getpid()}")  # nome único: dois servidores no mesmo broker não se derrubam
+    _mqtt = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"antecedengue-backend-{os.getpid()}")  # nome unico: dois servidores no mesmo broker nao se derrubam
     if MQTT_USER:
         _mqtt.username_pw_set(MQTT_USER, MQTT_PASS)
     _mqtt.on_connect = _on_connect
@@ -268,8 +268,8 @@ def _local_ipv4() -> list[str]:
 
 
 def _ipv6_by_ipv4() -> dict:
-    """IPv6 de cada placa de rede, indexado pelo IPv4 dela (o aviso vai pela mesma placa de rede).
-    Global/ULA primeiro, link-local (fe80::) depois. Sem psutil, devolve vazio (placa fica em IPv4)."""
+    """ipv6 de cada placa de rede, indexado pelo ipv4 dela (o aviso vai pela mesma placa de rede).
+    global/ula primeiro, link-local (fe80::) depois. sem psutil, devolve vazio (placa fica em ipv4)."""
     try:
         import psutil
     except ImportError:
@@ -285,14 +285,14 @@ def _ipv6_by_ipv4() -> dict:
 
 
 def beacon_message(port: int, v6: list) -> bytes:
-    """'antecedengue-broker 1883 fe80::1,2804::5': a placa tenta os IPv6 primeiro e cai para o IPv4 de quem mandou."""
+    """'antecedengue-broker 1883 fe80::1,2804::5': a placa tenta os ipv6 primeiro e cai para o ipv4 de quem mandou."""
     return (f"antecedengue-broker {port}" + (" " + ",".join(v6) if v6 else "")).encode()[:200]
 
 
 def _beacon_loop():
-    """Avisa na rede local, a cada 2 s, que o broker está neste PC.
-    A placa ouve o aviso e conecta no IP de quem mandou, então não precisa gravar o IP no firmware
-    (o IP muda entre o Wi-Fi de casa e o roteador do celular). O aviso também leva o IPv6 do PC."""
+    """avisa na rede local, a cada 2 s, que o broker esta neste pc.
+    a placa ouve o aviso e conecta no ip de quem mandou, entao nao precisa gravar o ip no firmware
+    (o ip muda entre o wi-fi de casa e o roteador do celular). o aviso tambem leva o ipv6 do pc."""
     while True:
         v6 = _ipv6_by_ipv4()
         for ip in _local_ipv4():
@@ -309,7 +309,7 @@ def _beacon_loop():
 
 
 def start_beacon():
-    # só faz sentido quando o broker roda neste mesmo PC
+    # so faz sentido quando o broker roda neste mesmo pc
     if MQTT_HOST in ("localhost", "127.0.0.1", "::1") and os.getenv("BEACON", "1") != "0":
         threading.Thread(target=_beacon_loop, daemon=True, name="beacon").start()
 
@@ -335,12 +335,12 @@ class Cmd(BaseModel):
     led: bool | None = None
     interval_s: int | None = Field(default=None, ge=2, le=3600)
     rain_alert_mm: float | None = Field(default=None, ge=0, le=500)
-    restart: bool | None = None   # true = a placa reinicia (volta com a configuração padrão)
-    ativo: bool | None = None     # true = estação mede e envia; false = fica parada esperando
+    restart: bool | None = None   # true = a placa reinicia (volta com a configuracao padrao)
+    ativo: bool | None = None     # true = estacao mede e envia; false = fica parada esperando
 
 
 def broker_ip_family():
-    """Versão de IP da conexão ativa com o broker ('IPv6', 'IPv4' ou None se desconectado)."""
+    """versao de ip da conexao ativa com o broker ('ipv6', 'ipv4' ou none se desconectado)."""
     try:
         sock = _mqtt.socket() if _mqtt else None
         if sock is None:
@@ -359,7 +359,7 @@ def health():
 
 @app.post("/api/notify/test")
 def notify_test():
-    """Manda uma mensagem de teste pelos canais configurados (ntfy/Telegram/e-mail)."""
+    """manda uma mensagem de teste pelos canais configurados (ntfy/telegram/e-mail)."""
     if not notify.channels():
         raise HTTPException(400, "nenhum canal configurado (NTFY_TOPIC, TELEGRAM_TOKEN/TELEGRAM_CHAT_ID ou SMTP no .env)")
     notify.send("teste", "teste", "🔔 Teste do AnteceDengue: os avisos estão chegando.", force=True)
@@ -373,7 +373,7 @@ def stations():
             "SELECT t.* FROM telemetry t JOIN (SELECT station_id, MAX(id) mid FROM telemetry "
             "GROUP BY station_id) m ON t.id=m.mid").fetchall()
     out = [row_out(r) | {"status": _status.get(r["station_id"], "unknown")} for r in rows]
-    # estação que conectou mas ainda não mandou leitura (por exemplo, ligou desativada)
+    # estacao que conectou mas ainda nao mandou leitura (por exemplo, ligou desativada)
     known = {o["station_id"] for o in out}
     out += [{"station_id": s, "status": st} for s, st in sorted(_status.items()) if s not in known]
     return out
@@ -386,13 +386,13 @@ def row_out(r) -> dict:
     return d
 
 
-RAW_RECENT_S = 2 * 3600   # últimas 2 h vão leitura por leitura; o resto vai resumido
-MAX_OLD_POINTS = 1500     # teto de pontos resumidos (o gráfico de 30 dias continua leve)
+RAW_RECENT_S = 2 * 3600   # ultimas 2 h vao leitura por leitura; o resto vai resumido
+MAX_OLD_POINTS = 1500     # teto de pontos resumidos (o grafico de 30 dias continua leve)
 
 
 def _resume(rows: list) -> list:
-    """Junta leituras antigas em blocos de tempo: média de T/UR, maior chuva do bloco (não esconde alerta).
-    Cada ponto resumido leva "span_s" (tamanho do bloco) para o painel não ver buraco entre blocos."""
+    """junta leituras antigas em blocos de tempo: media de t/ur, maior chuva do bloco (nao esconde alerta).
+    cada ponto resumido leva "span_s" (tamanho do bloco) para o painel nao ver buraco entre blocos."""
     if len(rows) <= MAX_OLD_POINTS:
         return [row_out(r) for r in rows]
     t0, t1 = rows[0]["recv_ts"], rows[-1]["recv_ts"]
@@ -425,8 +425,8 @@ def _resume(rows: list) -> list:
 
 @app.get("/api/telemetry")
 def telemetry(station: str, limit: int = 200, hours: float | None = None):
-    """Sem hours: as últimas `limit` leituras. Com hours: tudo desde N horas atrás
-    (recentes completas, antigas resumidas), para o histórico não sumir quando o painel reabre."""
+    """sem hours: as ultimas `limit` leituras. com hours: tudo desde n horas atras
+    (recentes completas, antigas resumidas), para o historico nao sumir quando o painel reabre."""
     if hours is None:
         limit = max(1, min(limit, 5000))
         with _db_lock:
@@ -450,7 +450,7 @@ CSV_COLS = ("station_id", "ts", "recv_ts", "temperature_c", "relative_humidity",
 
 @app.get("/api/export.csv")
 def export_csv(station: str):
-    """Todas as leituras guardadas da estação, em planilha (abre no Excel/Sheets)."""
+    """todas as leituras guardadas da estacao, em planilha (abre no excel/sheets)."""
     import csv
     import io
     from datetime import datetime
@@ -510,7 +510,7 @@ if FRONTEND.exists():
 
 
 if __name__ == "__main__":
-    # python main.py: painel em IPv4 e IPv6 na mesma porta (o "--host ::" do uvicorn no Windows só atende IPv6)
+    # python main.py: painel em ipv4 e ipv6 na mesma porta (o "--host ::" do uvicorn no windows so atende ipv6)
     import uvicorn
     port = int(os.getenv("PORT", "8000"))
     if socket.has_dualstack_ipv6():

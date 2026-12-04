@@ -1,4 +1,4 @@
-// AnteceDengue – lógica do painel: dados ao vivo (WebSocket), velocímetros, gráficos, comandos
+// antecedengue - logica do painel: dados ao vivo (websocket), velocimetros, graficos, comandos
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=(v,d=1)=>v==null||isNaN(v)?'–':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -9,9 +9,9 @@ const quando=s=>{const d=new Date(s*1000);return d.toDateString()==new Date().to
 const ago=s=>{s=Math.max(0,Math.round(s));return s<60?s+' s':s<3600?Math.floor(s/60)+' min':s<86400?(s/3600).toFixed(1).replace('.',',')+' h':Math.floor(s/86400)+' dias'};
 async function j(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error(await r.text());return r.json()}
 
-const HIST_H=720;   // o painel abre com os últimos 30 dias guardados no servidor (antigos vêm resumidos)
+const HIST_H=720;   // o painel abre com os ultimos 30 dias guardados no servidor (antigos vem resumidos)
 let cur=null,hist=[],status='unknown',cfg={interval_s:null,rain_alert_mm:null};
-// limites de temperatura: a placa informa os dela no "ack" (config.h do firmware); estes são só o padrão
+// limites de temperatura: a placa informa os dela no "ack" (config.h do firmware); estes sao so o padrao
 let TEMP_ALTO=35,TEMP_ATENC=32;const RAIN_DEF=10;
 function showLimites(){document.querySelectorAll('.tAl').forEach(e=>e.textContent=nf(TEMP_ALTO,0));document.querySelectorAll('.tAt').forEach(e=>e.textContent=nf(TEMP_ATENC,0))}
 const tOf=d=>d.recv_ts||d.ts||d.timestamp||0;
@@ -22,7 +22,7 @@ const stale=()=>{const d=last();return !d||now()-tOf(d)>ivNow()*3+10};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
-// ---------- peças ----------
+// ---------- pecas ----------
 const PART={dht11:'Sensor DHT11',dht22:'Sensor DHT22',pluviometro:'Pluviômetro (potenciômetro)',lcd:'Tela LCD'};
 const PART_DO={dht11:'temperatura e umidade',dht22:'temperatura e umidade',htu21d:'temperatura e umidade',pluviometro:'chuva',lcd:'mostra os valores na placa'};
 const STATE={ok:['✅','funcionando','ok'],erro:['❌','não encontrado','bad'],instavel:['⚠️','mau contato','warn'],ausente:['❌','não encontrada','bad']};
@@ -69,18 +69,18 @@ function toggleAtivo(){
   cmd({ativo:a},a?'Ativar estação':'Desativar estação');
 }
 
-// ---------- índice de clima favorável ao mosquito (indicador didático do projeto) ----------
-// Pesos e faixas num lugar só, para o grupo ajustar. Só a chuva tem base forte na literatura para Recife.
+// ---------- indice de clima favoravel ao mosquito (indicador didatico do projeto) ----------
+// pesos e faixas num lugar so, para o grupo ajustar. so a chuva tem base forte na literatura para recife.
 const IDX={peso:{temp:.4,chuva:.4,umid:.2},chuvaMax:20,janela:3600};
 function notaTemp(t){return t<18?0:t<25?(t-18)/7*100:t<=30?100:t<=35?100-(t-30)/5*40:t<=40?60-(t-35)/5*60:0}
 function notaUmid(h){return h<=40?0:h>=80?100:(h-40)/40*100}
 function idxClima(t,h,chuva1h){if(t==null||h==null)return null;
   return Math.round(IDX.peso.temp*notaTemp(t)+IDX.peso.chuva*Math.min(100,chuva1h/IDX.chuvaMax*100)+IDX.peso.umid*notaUmid(h))}
-// chuva somada na janela (última hora) até cada leitura
+// chuva somada na janela (ultima hora) ate cada leitura
 function chuvaJanela(){const out=[];let j=0,acc=0;
   hist.forEach((h,i)=>{acc+=h.rainfall_mm||0;while(tOf(hist[j])<=tOf(h)-IDX.janela){acc-=hist[j].rainfall_mm||0;j++}out.push(Math.max(0,acc))});return out}
 
-// ---------- velocímetros (verde / amarelo / vermelho) ----------
+// ---------- velocimetros (verde / amarelo / vermelho) ----------
 const EC={},GROUP='antece';
 function ec(id){if(!EC[id]){EC[id]=echarts.init($(id));EC[id].group=GROUP}return EC[id]}
 function trend(key){
@@ -117,10 +117,10 @@ function showGauges(){
   $('gIs').innerHTML=off||ix==null?'–':zona(ix,[40,70],['pouco favorável','favorável','muito favorável']);
 }
 
-// ---------- gráficos ao vivo (ECharts) ----------
+// ---------- graficos ao vivo (echarts) ----------
 let periodoMin=60,seguir=true;
-function pontos(vals){   // [[ms, valor]], com buraco onde a placa ficou parada (não inventa medição)
-  const gap=ivNow()*3+10,out=[];   // pontos antigos vêm resumidos em blocos (span_s): o buraco só conta acima do bloco
+function pontos(vals){   // [[ms, valor]], com buraco onde a placa ficou parada (nao inventa medicao)
+  const gap=ivNow()*3+10,out=[];   // pontos antigos vem resumidos em blocos (span_s): o buraco so conta acima do bloco
   hist.forEach((h,i)=>{if(i&&tOf(h)-tOf(hist[i-1])>Math.max(gap,2*Math.max(h.span_s||0,hist[i-1].span_s||0)+10))out.push([(tOf(hist[i-1])+1)*1000,null]);out.push([tOf(h)*1000,vals[i]])});return out}
 function faixas(lista){return lista.map(([a,b,nome,cor])=>[{name:nome,yAxis:a,itemStyle:{color:cor},label:{color:css('--mut'),position:'insideTopRight',fontSize:10}},{yAxis:b}])}
 const AMAR='rgba(224,161,0,.11)',VERM='rgba(217,48,37,.10)',VERD='rgba(31,157,85,.07)';
@@ -158,13 +158,13 @@ function showCharts(){
 function marcaPeriodo(){document.querySelectorAll('.periodo button').forEach(b=>b.classList.toggle('sel',seguir&&+b.dataset.min===periodoMin))}
 document.querySelectorAll('.periodo button').forEach(b=>b.onclick=()=>{periodoMin=+b.dataset.min;seguir=true;marcaPeriodo();showCharts()});
 function baixarCsv(e){e.preventDefault();if(cur)location.href='/api/export.csv?station='+encodeURIComponent(cur);else toast('Nenhuma estação ainda.')}
-// ---------- modo apresentação ----------
+// ---------- modo apresentacao ----------
 function toggleApres(){const on=document.body.classList.toggle('apres');$('ap').textContent=on?'Sair da apresentação':'Modo apresentação';
   try{on?document.documentElement.requestFullscreen?.().catch(()=>{}):document.fullscreenElement&&document.exitFullscreen()}catch(_){}
   setTimeout(()=>Object.values(EC).forEach(c=>c.resize()),350)}
 addEventListener('keydown',e=>{if(e.key=='Escape'&&document.body.classList.contains('apres'))toggleApres()});
 
-// ---------- saúde ----------
+// ---------- saude ----------
 function showHealth(){
   const d=last(),s=d?.sensors||{},keys=Object.keys(s);
   $('parts').innerHTML=!d?'<li class="empty">Aguardando a primeira leitura…</li>':!keys.length
@@ -180,17 +180,17 @@ function showHealth(){
   $('fp').textContent=pe==null?'–':`${pe.perd} de ${pe.esp} (${nf(pe.perd/pe.esp*100,1)}%)`;
   showIp();
 }
-// atraso = hora que o servidor recebeu − hora que a placa mediu (relógio da placa acertado pela internet, NTP)
+// atraso = hora que o servidor recebeu − hora que a placa mediu (relogio da placa acertado pela internet, ntp)
 function latencia(){
   const r=hist.filter(h=>!h.span_s&&h.recv_ts).slice(-30).map(h=>h.recv_ts-(h.ts??h.timestamp)).filter(x=>x>=0&&x<600);
   return r.length<3?null:r.reduce((a,b)=>a+b,0)/r.length}
-// perdas na última hora: pelo relógio interno da placa (uptime) dá para saber quantas leituras deveriam ter chegado
+// perdas na ultima hora: pelo relogio interno da placa (uptime) da para saber quantas leituras deveriam ter chegado
 function perdas(){
   const r=hist.filter(h=>!h.span_s&&h.uptime_s!=null&&now()-tOf(h)<=3600);
   const dif=[];for(let i=1;i<r.length;i++){const d=r[i].uptime_s-r[i-1].uptime_s;if(d>0)dif.push(d)}
   if(dif.length<4)return null;
-  const iv=[...dif].sort((a,b)=>a-b)[dif.length>>1];   // intervalo típico (mediana)
-  let perd=0;dif.forEach(d=>{const f=Math.round(d/iv)-1;if(f>0&&f<=3)perd+=f});   // pausa maior = estação desativada, não perda
+  const iv=[...dif].sort((a,b)=>a-b)[dif.length>>1];   // intervalo tipico (mediana)
+  let perd=0;dif.forEach(d=>{const f=Math.round(d/iv)-1;if(f>0&&f<=3)perd+=f});   // pausa maior = estacao desativada, nao perda
   return{perd,esp:r.length+perd}}
 let ipServ=null;
 function showIp(){const d=last(),pl=d&&!stale()?d.net:null;
@@ -200,7 +200,7 @@ function showIp(){const d=last(),pl=d&&!stale()?d.net:null;
 function setStatus(s){status=s;const on=s=='online';$('st').className='pill '+(on?'ok':s=='offline'?'bad':'');
   $('st').lastElementChild.textContent=on?'online':s=='offline'?'offline':'sem status'}
 
-// ---------- eventos em português ----------
+// ---------- eventos em portugues ----------
 function evText(e){
   const d=e.detail||'';let js=null;try{js=JSON.parse(d)}catch(_){}
   switch(e.kind){
@@ -243,7 +243,7 @@ async function loadStations(){
   const s=await j('/api/stations'),sel=$('sel'),keep=sel.value;
   sel.innerHTML=s.length?s.map(x=>`<option value="${esc(x.station_id)}">Estação ${esc(x.station_id)}</option>`).join(''):'<option value="">nenhuma estação</option>';
   if(keep&&s.some(x=>x.station_id==keep))sel.value=keep;cur=sel.value||null;
-  // com uma estação só não precisa escolher: mostra só o nome
+  // com uma estacao so nao precisa escolher: mostra so o nome
   sel.hidden=s.length<2;$('one').textContent=s.length==1?'Estação '+s[0].station_id:s.length?'':'nenhuma estação';
   const x=s.find(y=>y.station_id==cur);setStatus(x?x.status:'unknown');await loadHist();
 }

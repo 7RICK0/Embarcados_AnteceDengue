@@ -1,8 +1,8 @@
-# Uso:  docker compose -f docker-compose.yml -f docker-compose.ipv6.yml up --build
-# Habilita IPv6 na rede interna e publica as portas também em [::].
-# NÃO TESTADO neste repositório: o Docker precisa ter IPv6 ligado (Docker Desktop: Settings > Docker Engine
-# > "ipv6": true; em Linux: "ipv6": true e "ip6tables": true no daemon.json). Se falhar, rode o Mosquitto
-# direto no PC/WSL/Raspberry Pi (escuta IPv6 por padrão) e use o backend com --host ::.
+# uso:  docker compose -f docker-compose.yml -f docker-compose.ipv6.yml up --build
+# habilita ipv6 na rede interna e publica as portas tambem em [::].
+# nao testado neste repositorio: o docker precisa ter ipv6 ligado (docker desktop: settings > docker engine
+# > "ipv6": true; em linux: "ipv6": true e "ip6tables": true no daemon.json). se falhar, rode o mosquitto
+# direto no pc/wsl/raspberry pi (escuta ipv6 por padrao) e use o backend com --host ::.
 services:
   mosquitto:
     ports:

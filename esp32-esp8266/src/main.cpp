@@ -1,16 +1,16 @@
-// AnteceDengue Station – ESP32 + FreeRTOS + MQTT
-// Tasks: sensor -> queue -> mqtt (publish) ; rain (ISR + counting semaphore) ; actuator (LEDs)
-// Protocolo: ver docs/PROTOCOLO_MQTT.md
-// ATENÇÃO: PubSubClient publica apenas em QoS0 (assina em QoS0/1). Ver docs.
+// antecedengue station - esp32 + freertos + mqtt
+// tasks: sensor -> queue -> mqtt (publish) ; rain (isr + counting semaphore) ; actuator (leds)
+// protocolo: ver docs/PROTOCOLO_MQTT.md
+// atencao: pubsubclient publica apenas em qos0 (assina em qos0/1). ver docs.
 #include <Arduino.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <time.h>
-#include <Preferences.h>   // guarda "ativa/desativada" na memória da placa (sobrevive a desligar)
+#include <Preferences.h>   // guarda "ativa/desativada" na memoria da placa (sobrevive a desligar)
 #include <esp_task_wdt.h>
 #include "driver/gpio.h"
-#include "secrets.h"   // antes do config.h: pode definir MQTT_HOST (IP do broker na rede de casa)
+#include "secrets.h"   // antes do config.h: pode definir MQTT_HOST (ip do broker na rede de casa)
 #include "config.h"
 
 #include <DHT.h>
@@ -27,16 +27,16 @@
   static LiquidCrystal_I2C *lcd = nullptr;
 #endif
 
-// th_ok = sensor de T/UR respondeu; rain_ok = pluviômetro (potenciômetro) com leitura estável
+// th_ok = sensor de t/ur respondeu; rain_ok = pluviometro (potenciometro) com leitura estavel
 struct Reading { uint32_t ts; float temp, hum, rain_mm; bool th_ok, rain_ok; };
 
 static QueueHandle_t qReadings;
-static SemaphoreHandle_t semRain;      // counting: 1 "give" por báscula
+static SemaphoreHandle_t semRain;      // counting: 1 "give" por bascula
 static SemaphoreHandle_t cfgMutex;
-static volatile uint32_t rainTips = 0; // acumulado desde a última leitura
+static volatile uint32_t rainTips = 0; // acumulado desde a ultima leitura
 static volatile uint32_t lastTipMs = 0;
 static volatile bool mqttUp = false;
-static volatile bool netV6 = false;   // true = conexão com o broker está em IPv6 (vai na telemetria como "net")
+static volatile bool netV6 = false;   // true = conexao com o broker esta em ipv6 (vai na telemetria como "net")
 
 struct Config {
   uint32_t interval_s = DEFAULT_INTERVAL_S;
@@ -45,21 +45,19 @@ struct Config {
   bool alert = false;
 } cfg;
 
-// Última leitura (para semáforo e tela), protegida por cfgMutex
+// ultima leitura (para semaforo e tela), protegida por cfgMutex
 static float lastTemp = NAN, lastHum = NAN, lastRain = 0;
-static volatile bool lcdOk = false;    // tela encontrada no barramento I2C
-static volatile bool rainOk = true;    // potenciômetro com leitura estável
+static volatile bool lcdOk = false;    // tela encontrada no barramento i2c
+static volatile bool rainOk = true;    // potenciometro com leitura estavel
 
-// Estação ativa: liga desativada (não mede, não envia, tela "desativado", semáforo apagado)
-// e é ativada pelo dashboard ({"ativo":true} no tópico cmd). Continua conectada para ouvir o comando.
-// Depois de ligar, a placa volta como estava: se estava ativa quando perdeu energia, continua ativa.
-// LIGA_ATIVA (config.h) só vale na primeira vez, com a memória vazia.
+// estacao ativa/desativada pelo painel ({"ativo":true} em cmd); o estado fica salvo na nvs.
+// desativada: nao mede nem envia, mas segue conectada. LIGA_ATIVA so vale com a nvs vazia.
 static volatile bool ativo = LIGA_ATIVA;
 static Preferences prefs;
 static volatile uint32_t ativadoEmMs = 0;   // para a tela mostrar "ativado" por alguns segundos
 
-// Modo falha (igual semáforo de rua com defeito: amarelo piscando).
-// Entra quando o sensor falha 3 leituras seguidas ou a task do sensor para de dar notícia.
+// modo falha (igual semaforo de rua com defeito: amarelo piscando).
+// entra quando o sensor falha 3 leituras seguidas ou a task do sensor para de dar noticia.
 static volatile uint32_t lastSensorOkMs = 0;
 static volatile uint8_t sensorFails = 0;
 static bool inFault(uint32_t interval_s) {
@@ -67,7 +65,7 @@ static bool inFault(uint32_t interval_s) {
   return millis() - lastSensorOkMs > (interval_s * 3 + 10) * 1000UL;   // sensor "sumiu" (task travada)
 }
 
-// Nível de risco local, calculado sem depender da rede: 0 baixo, 1 atenção, 2 alto
+// nivel de risco local, calculado sem depender da rede: 0 baixo, 1 atencao, 2 alto
 static int riskLevel(float t, float rain, bool rainAlert) {
   if (rainAlert || (!isnan(t) && t >= TEMP_ALERTA_C)) return 2;
   if (rain > 0 || (!isnan(t) && t >= TEMP_ATENCAO_C)) return 1;
@@ -78,7 +76,7 @@ static WiFiClient net;
 static PubSubClient mqtt(net);
 static String tTelemetry, tStatus, tCmd, tAck;
 
-// ---------- Chuva: ISR -> semáforo contador -> task ----------
+// ---------- chuva: isr -> semaforo contador -> task ----------
 void IRAM_ATTR onRain() {
   uint32_t now = millis();
   if (now - lastTipMs < RAIN_DEBOUNCE_MS) return;
@@ -95,15 +93,15 @@ void taskRain(void *) {
   }
 }
 
-// ---------- Sensor ----------
+// ---------- sensor ----------
 static bool readTH(float &t, float &h) {
   t = dht.readTemperature(); h = dht.readHumidity();
   return !(isnan(t) || isnan(h));
 }
 #if defined(USE_POT_RAIN)
-// Potenciômetro simula o pluviômetro: chuva do intervalo de 0 a POT_RAIN_MAX_MM.
-// Média de 16 leituras e zona morta no início para "sem chuva" dar 0 de verdade.
-// Fio solto no pino do ADC faz o valor pular sozinho: se as 16 leituras variam muito, marca "instável".
+// potenciometro simula o pluviometro: chuva do intervalo de 0 a POT_RAIN_MAX_MM.
+// media de 16 leituras e zona morta no inicio para "sem chuva" dar 0 de verdade.
+// fio solto no pino do adc faz o valor pular sozinho: se as 16 leituras variam muito, marca "instavel".
 #define POT_SPREAD_MAX 600
 static float potRainMm(bool &stable) {
   uint32_t soma = 0; int lo = 4095, hi = 0;
@@ -123,7 +121,7 @@ static uint32_t nowEpoch() { time_t n = time(nullptr); return n > 1700000000 ? (
 void taskSensor(void *) {
   esp_task_wdt_add(nullptr);
   for (;;) {
-    if (!ativo) {                    // desativada: não lê nada e não conta como falha do sensor
+    if (!ativo) {                    // desativada: nao le nada e nao conta como falha do sensor
       lastSensorOkMs = millis(); sensorFails = 0;
       esp_task_wdt_reset();
       vTaskDelay(pdMS_TO_TICKS(300));
@@ -133,8 +131,7 @@ void taskSensor(void *) {
     xSemaphoreTake(cfgMutex, portMAX_DELAY); iv = cfg.interval_s; xSemaphoreGive(cfgMutex);
     Reading r{};
     r.ts = nowEpoch();
-    // Mesmo com o sensor falhando a leitura é enviada (T/UR = null + estado das peças),
-    // para o dashboard mostrar "sensor não encontrado" em vez de simplesmente parar de receber dados.
+    // com o sensor em falha a leitura vai assim mesmo (t/ur = null), para o painel mostrar o erro
     r.th_ok = readTH(r.temp, r.hum);
     uint32_t tips = __atomic_exchange_n(&rainTips, 0, __ATOMIC_SEQ_CST);
     r.rain_mm = tips * MM_PER_TIP;
@@ -169,14 +166,14 @@ void taskSensor(void *) {
   }
 }
 
-// ---------- MQTT ----------
+// ---------- mqtt ----------
 static volatile uint32_t restartAtMs = 0;   // != 0: reiniciar a placa a partir deste instante
 static void publishAck() {
   JsonDocument d;
   xSemaphoreTake(cfgMutex, portMAX_DELAY);
   d["interval_s"] = cfg.interval_s; d["rain_alert_mm"] = cfg.rain_alert; d["led"] = cfg.led;
   d["ativo"] = (bool)ativo;
-  // limites de temperatura do semáforo: o servidor e o painel usam estes (um lugar só para mudar: config.h)
+  // limites de temperatura do semaforo: o servidor e o painel usam estes (um lugar so para mudar: config.h)
   d["temp_atencao_c"] = TEMP_ATENCAO_C; d["temp_alerta_c"] = TEMP_ALERTA_C;
   xSemaphoreGive(cfgMutex);
   char b[200];
@@ -184,7 +181,7 @@ static void publishAck() {
   mqtt.publish(tAck.c_str(), (const uint8_t *)b, n, false);
 }
 static void onMsg(char *topic, byte *payload, unsigned len) {
-  // o broker amqtt às vezes entrega a mensagem retida de outro tópico (o "online" do status): só vale o tópico de comando
+  // so aceita o topico cmd (o amqtt as vezes entrega a retida de outro topico)
   if (strcmp(topic, tCmd.c_str()) != 0) return;
   JsonDocument d;
   if (deserializeJson(d, payload, len)) { Serial.println("[cmd] JSON invalido"); return; }
@@ -194,24 +191,24 @@ static void onMsg(char *topic, byte *payload, unsigned len) {
   if (d["led"].is<bool>()) cfg.led = d["led"].as<bool>();
   if (d["ativo"].is<bool>()) {
     bool a = d["ativo"].as<bool>();
-    if (a && !ativo) {               // começa do zero: sem valores antigos na tela
+    if (a && !ativo) {               // comeca do zero: sem valores antigos na tela
       lastTemp = NAN; lastHum = NAN; lastRain = 0; cfg.alert = false;
       lastSensorOkMs = millis(); sensorFails = 0;
       ativadoEmMs = millis();
     }
-    if (a != ativo) prefs.putBool("ativo", a);   // grava só quando muda (poupa a memória flash)
+    if (a != ativo) prefs.putBool("ativo", a);   // grava so quando muda (poupa a memoria flash)
     ativo = a;
     Serial.println(a ? "[cmd] estacao ativada" : "[cmd] estacao desativada");
   }
   xSemaphoreGive(cfgMutex);
   publishAck();
-  // reinício remoto pelo dashboard: a task do MQTT avisa "offline" e reinicia (não dá para reiniciar dentro do callback)
+  // reinicio pedido pelo painel: quem reinicia e a task do mqtt, fora do callback
   if (d["restart"].is<bool>() && d["restart"].as<bool>()) {
     Serial.println("[cmd] reinicio pedido pelo dashboard");
     restartAtMs = millis() + 500;
   }
 }
-// Redes Wi-Fi: a placa tenta uma de cada vez até conectar (WIFI_SSID2/3 opcionais no secrets.h)
+// redes wi-fi: a placa tenta uma de cada vez ate conectar (WIFI_SSID2/3 opcionais no secrets.h)
 struct WifiNet { const char *ssid, *pass; };
 static const WifiNet WIFI_NETS[] = {
   {WIFI_SSID_USED, WIFI_PASS_USED},
@@ -224,13 +221,11 @@ static const WifiNet WIFI_NETS[] = {
 };
 static uint8_t wifiIdx = 0;
 static uint8_t falhasServidor = 0;   // tentativas seguidas sem achar o broker na rede atual
-static bool servidorTemV6 = false;   // o último aviso do servidor trouxe endereço IPv6
+static bool servidorTemV6 = false;   // o ultimo aviso do servidor trouxe endereco ipv6
 
 #if !defined(WIFI_WOKWI)
 #include <WiFiUdp.h>
-// Ouve o aviso "antecedengue-broker" que o backend manda pela rede e usa o IP de quem mandou.
-// Assim a placa acha o PC em casa, no roteador do celular ou em outra rede sem regravar o firmware.
-// O aviso pode trazer os IPv6 do PC: "antecedengue-broker 1883 fe80::1,2804::5" (v6 recebe essa lista).
+// ouve o aviso udp do servidor ("antecedengue-broker 1883 <ipv6s>") e guarda o ip de quem mandou
 static bool discoverBroker(IPAddress &ip, String &v6, uint32_t ms) {
   WiFiUDP udp;
   if (!udp.begin(BEACON_PORT)) return false;
@@ -241,7 +236,7 @@ static bool discoverBroker(IPAddress &ip, String &v6, uint32_t ms) {
       udp.read(b, sizeof b - 1);
       if (strncmp(b, "antecedengue-broker", 19) == 0) {
         ip = udp.remoteIP(); ok = true;
-        const char *sp = strchr(b + 20, ' ');   // depois da porta vem a lista de IPv6 (opcional)
+        const char *sp = strchr(b + 20, ' ');   // depois da porta vem a lista de ipv6 (opcional)
         v6 = sp ? String(sp + 1) : String();
         v6.trim();
       }
@@ -262,7 +257,7 @@ static bool connectMqtt() {
   if (ok) {
     mqtt.publish(tStatus.c_str(), "online", true);
     mqtt.subscribe(tCmd.c_str(), 1);
-    publishAck();   // backend aprende o limiar efetivo da placa (que volta ao padrão após reboot)
+    publishAck();   // backend aprende o limiar efetivo da placa (que volta ao padrao apos reboot)
   }
   return ok;
 }
@@ -274,18 +269,17 @@ void taskMqtt(void *) {
     if (WiFi.status() != WL_CONNECTED) {
       mqttUp = false;
 #if defined(USE_IPV6) && ESP_ARDUINO_VERSION_MAJOR < 3
-      WiFi.enableIpV6();   // core 2.x: a placa ganha IPv6, mas o WiFiClient só conecta em IPv4
+      WiFi.enableIpV6();   // core 2.x: a placa ganha ipv6, mas o wificlient so conecta em ipv4
 #endif
       const WifiNet &wn = WIFI_NETS[wifiIdx];
       Serial.printf("[wifi] tentando \"%s\"\n", wn.ssid);
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
-      // core 3.x: a tentativa anterior continua sozinha ("sta is connecting") e a rede nova nem é tentada;
-      // desligar e religar o rádio encerra a tentativa antiga de verdade
+      // core 3.x: desliga e religa o radio, senao a tentativa anterior continua ("sta is connecting")
       WiFi.disconnect(true);
       vTaskDelay(pdMS_TO_TICKS(500));
       WiFi.mode(WIFI_STA);
 #if defined(USE_IPV6)
-      WiFi.enableIPv6();   // core 3.x (env devkit_ipv6): o cliente MQTT também conecta em endereço IPv6
+      WiFi.enableIPv6();   // core 3.x (env devkit_ipv6): o cliente mqtt tambem conecta em endereco ipv6
 #endif
 #else
       WiFi.disconnect();
@@ -303,13 +297,13 @@ void taskMqtt(void *) {
         Serial.print("[ipv6] link-local "); Serial.println(WiFi.linkLocalIPv6());
         Serial.print("[ipv6] global     "); Serial.println(WiFi.globalIPv6());
 #else
-        Serial.print("[ipv6] "); Serial.println(WiFi.localIPv6());   // confirma que o IPv6 subiu
+        Serial.print("[ipv6] "); Serial.println(WiFi.localIPv6());   // confirma que o ipv6 subiu
 #endif
 #endif
       } else {
         Serial.printf("[wifi] \"%s\" nao conectou\n", wn.ssid);
         WiFi.disconnect();
-        wifiIdx = (wifiIdx + 1) % (sizeof WIFI_NETS / sizeof WIFI_NETS[0]);   // próxima rede da lista
+        wifiIdx = (wifiIdx + 1) % (sizeof WIFI_NETS / sizeof WIFI_NETS[0]);   // proxima rede da lista
         vTaskDelay(pdMS_TO_TICKS(backoff));
         backoff = min<uint32_t>(backoff * 2, 15000);
         continue;
@@ -325,7 +319,7 @@ void taskMqtt(void *) {
         Serial.print("[mqtt] servidor achado na rede em "); Serial.println(brokerIp);
         servidorTemV6 = v6.length() > 0;
 #if defined(USE_IPV6) && ESP_ARDUINO_VERSION_MAJOR >= 3
-        // IPv6 primeiro (obrigatório no projeto); se nenhum endereço responder, segue em IPv4
+        // ipv6 primeiro (obrigatorio no projeto); se nenhum endereco responder, segue em ipv4
         for (int a = 0; v6.length() && !okV6 && a < 3; a++) {
           int c = v6.indexOf(',');
           String s6 = c < 0 ? v6 : v6.substring(0, c);
@@ -333,7 +327,7 @@ void taskMqtt(void *) {
           IPAddress ip6;
           if (!ip6.fromString(s6.c_str()) || ip6.type() != IPv6) continue;
           if (s6.startsWith("fe80") || s6.startsWith("FE80")) {
-            // endereço local (fe80::) precisa dizer por qual placa de rede sair: usa a "zona" do próprio IPv6 local da placa
+            // fe80:: precisa da "zona" (interface de rede): usa a do ipv6 local da placa
             uint8_t b6[16];
             for (int i = 0; i < 16; i++) b6[i] = ip6[i];
             ip6 = IPAddress(IPv6, b6, WiFi.linkLocalIPv6().zone());
@@ -360,8 +354,7 @@ void taskMqtt(void *) {
         falhasServidor = 0;
       } else {
         Serial.printf("[mqtt] falhou rc=%d\n", mqtt.state());
-        // Wi-Fi conectado, mas o notebook não está nesta rede (ex.: Wi-Fi de casa ao alcance na apresentação):
-        // depois de 3 falhas seguidas, passa para a próxima rede da lista
+        // o servidor nao esta nesta rede: apos 3 falhas, tenta a proxima rede da lista
         const uint8_t nRedes = sizeof WIFI_NETS / sizeof WIFI_NETS[0];
         if (nRedes > 1 && ++falhasServidor >= 3) {
           falhasServidor = 0;
@@ -378,8 +371,7 @@ void taskMqtt(void *) {
     }
     mqttUp = true;
 #if defined(USE_IPV6) && ESP_ARDUINO_VERSION_MAJOR >= 3 && !defined(WIFI_WOKWI)
-    // Caiu para IPv4 numa reconexão, mas o servidor tem IPv6: a cada 2 min desconecta e tenta o IPv6 de novo
-    // (as leituras esperam na fila; se o IPv6 falhar outra vez, volta para o IPv4 na hora)
+    // em ipv4 mas o servidor tem ipv6: a cada 2 min tenta voltar ao ipv6 (as leituras esperam na fila)
     static uint32_t emIPv4Desde = 0;
     if (netV6 || !servidorTemV6) emIPv4Desde = millis();
     else if (millis() - emIPv4Desde > 120000UL) {
@@ -391,7 +383,7 @@ void taskMqtt(void *) {
 #endif
     mqtt.loop();
     if (restartAtMs && (int32_t)(millis() - restartAtMs) >= 0) {
-      mqtt.publish(tStatus.c_str(), "offline", true);   // saída limpa: o LWT não dispara, então avisa à mão
+      mqtt.publish(tStatus.c_str(), "offline", true);   // saida limpa: o lwt nao dispara, entao avisa a mao
       mqtt.disconnect();
       vTaskDelay(pdMS_TO_TICKS(200));
       ESP.restart();
@@ -411,8 +403,8 @@ void taskMqtt(void *) {
         d["relative_humidity"] = nullptr;
       }
       d["rainfall_mm"] = serialized(String(r.rain_mm, 2));
-      d["battery_voltage"] = nullptr;   // sem ADC de bateria ainda
-      // estado de cada peça: "ok", "erro" (não respondeu), "instavel" ou "ausente" (não encontrada)
+      d["battery_voltage"] = nullptr;   // sem adc de bateria ainda
+      // estado de cada peca: "ok", "erro" (nao respondeu), "instavel" ou "ausente" (nao encontrada)
       JsonObject sn = d["sensors"].to<JsonObject>();
       sn[SENSOR_TH_NAME] = r.th_ok ? "ok" : "erro";
 #if defined(USE_POT_RAIN)
@@ -425,7 +417,7 @@ void taskMqtt(void *) {
       xSemaphoreTake(cfgMutex, portMAX_DELAY); ivNow = cfg.interval_s; xSemaphoreGive(cfgMutex);
       d["fault"] = inFault(ivNow);
       d["uptime_s"] = millis() / 1000;
-      d["net"] = netV6 ? "IPv6" : "IPv4";   // versão de IP da conexão placa -> broker (o painel mostra)
+      d["net"] = netV6 ? "IPv6" : "IPv4";   // versao de ip da conexao placa -> broker (o painel mostra)
       char b[448];
       size_t n = serializeJson(d, b, sizeof b);
       if (!mqtt.publish(tTelemetry.c_str(), (const uint8_t *)b, n)) {
@@ -437,7 +429,7 @@ void taskMqtt(void *) {
   }
 }
 
-// ---------- Atuadores ----------
+// ---------- atuadores ----------
 void taskActuator(void *) {
   esp_task_wdt_add(nullptr);   // se esta task travar, o watchdog reinicia a placa (e o boot avisa piscando)
   bool blink = false, wasFault = false;
@@ -459,13 +451,13 @@ void taskActuator(void *) {
     (void)led;
 #endif
     blink = !blink;
-    digitalWrite(PIN_LED_LINK, mqttUp ? HIGH : blink);   // fixo = MQTT ok; piscando = sem conexão
+    digitalWrite(PIN_LED_LINK, mqttUp ? HIGH : blink);   // fixo = mqtt ok; piscando = sem conexao
 #if defined(USE_SEMAFORO)
-    if (!ativo) {                                  // desativada: semáforo apagado
+    if (!ativo) {                                  // desativada: semaforo apagado
       digitalWrite(PIN_SEM_VERDE, LOW);
       digitalWrite(PIN_SEM_AMARELO, LOW);
       digitalWrite(PIN_SEM_VERMELHO, LOW);
-    } else if (fault) {                            // modo falha: só o amarelo, piscando
+    } else if (fault) {                            // modo falha: so o amarelo, piscando
       digitalWrite(PIN_SEM_VERDE, LOW);
       digitalWrite(PIN_SEM_VERMELHO, LOW);
       digitalWrite(PIN_SEM_AMARELO, blink ? HIGH : LOW);
@@ -482,12 +474,12 @@ void taskActuator(void *) {
   }
 }
 
-// ---------- Tela LCD 16x2 (I2C) ----------
+// ---------- tela lcd 16x2 (i2c) ----------
 #if defined(USE_LCD)
 static void lcdInit() {
   Wire.begin(PIN_SDA, PIN_SCL);
   uint8_t addr = 0;
-  for (uint8_t a = 1; a < 127; a++) {        // varre o barramento (PCF8574: 0x20–0x27, PCF8574A: 0x38–0x3F)
+  for (uint8_t a = 1; a < 127; a++) {        // varre o barramento (pcf8574: 0x20-0x27, pcf8574a: 0x38-0x3f)
     Wire.beginTransmission(a);
     if (Wire.endTransmission() == 0) {
       Serial.printf("[i2c] dispositivo em 0x%02X\n", a);
@@ -504,14 +496,14 @@ static void lcdInit() {
 }
 void taskDisplay(void *) {
   static const char *RISK[] = {"BAIXO", "ATENC", "ALTO"};
-  vTaskDelay(pdMS_TO_TICKS(2000));            // deixa a tela de abertura visível
+  vTaskDelay(pdMS_TO_TICKS(2000));            // deixa a tela de abertura visivel
   for (;;) {
     float t, h, rain; bool alert; uint32_t iv;
     xSemaphoreTake(cfgMutex, portMAX_DELAY);
     t = lastTemp; h = lastHum; rain = lastRain; alert = cfg.alert; iv = cfg.interval_s;
     xSemaphoreGive(cfgMutex);
     char l1[17], l2[17];
-    char net = mqttUp ? (netV6 ? '6' : '*') : ' ';   // na tela: '*' conectado em IPv4, '6' em IPv6
+    char net = mqttUp ? (netV6 ? '6' : '*') : ' ';   // na tela: '*' conectado em ipv4, '6' em ipv6
     if (!ativo || (ativadoEmMs && millis() - ativadoEmMs < 2500)) {
       snprintf(l1, sizeof l1, "  AnteceDengue  ");
       snprintf(l2, sizeof l2, ativo ? "    ativado    %c" : "   desativado  %c", net);
@@ -540,26 +532,26 @@ void setup() {
   if (ativo) ativadoEmMs = millis();
 #if PIN_3V3_AUX >= 0
   pinMode(PIN_3V3_AUX, OUTPUT);
-  digitalWrite(PIN_3V3_AUX, HIGH);   // alimenta DHT11 e potenciômetro pelo trilho +
+  digitalWrite(PIN_3V3_AUX, HIGH);   // alimenta dht11 e potenciometro pelo trilho +
 #endif
 #if PIN_LED_ALERT >= 0
   pinMode(PIN_LED_ALERT, OUTPUT);
 #endif
   pinMode(PIN_LED_LINK, OUTPUT);
-#if PIN_RAIN != PIN_3V3_AUX   // no devkit o GPIO27 é a "tomada" de 3,3 V dos sensores, não o botão de chuva
+#if PIN_RAIN != PIN_3V3_AUX   // no devkit o gpio27 e a "tomada" de 3,3 v dos sensores, nao o botao de chuva
   pinMode(PIN_RAIN, INPUT_PULLUP);
 #endif
 #if defined(USE_SEMAFORO)
   pinMode(PIN_SEM_VERDE, OUTPUT); pinMode(PIN_SEM_AMARELO, OUTPUT); pinMode(PIN_SEM_VERMELHO, OUTPUT);
-  // semáforo (3 LEDs comuns, um por pino): força máxima do pino para dar mais brilho
+  // semaforo (3 leds comuns, um por pino): forca maxima do pino para dar mais brilho
   for (int p : {PIN_SEM_VERDE, PIN_SEM_AMARELO, PIN_SEM_VERMELHO}) gpio_set_drive_capability((gpio_num_t)p, GPIO_DRIVE_CAP_3);
-  // teste das lâmpadas no boot: cada LED acende por 0,5 s (confere a montagem)
+  // teste das lampadas no boot: cada led acende por 0,5 s (confere a montagem)
   for (int p : {PIN_SEM_VERDE, PIN_SEM_AMARELO, PIN_SEM_VERMELHO, PIN_LED_ALERT}) {
     if (p < 0) continue;
     digitalWrite(p, HIGH); delay(500); digitalWrite(p, LOW);
   }
   Serial.println("[boot] teste dos LEDs: verde, amarelo, vermelho");
-  // reiniciou por travamento, erro ou queda de energia? avisa piscando o amarelo rápido 6 vezes
+  // reiniciou por travamento, erro ou queda de energia? avisa piscando o amarelo rapido 6 vezes
   esp_reset_reason_t why = esp_reset_reason();
   if (why == ESP_RST_PANIC || why == ESP_RST_INT_WDT || why == ESP_RST_TASK_WDT ||
       why == ESP_RST_WDT || why == ESP_RST_BROWNOUT) {
@@ -567,7 +559,7 @@ void setup() {
     for (int i = 0; i < 6; i++) { digitalWrite(PIN_SEM_AMARELO, HIGH); delay(120); digitalWrite(PIN_SEM_AMARELO, LOW); delay(120); }
   }
 #endif
-  lastSensorOkMs = millis();   // dá um tempo para o sensor responder antes de acusar falha
+  lastSensorOkMs = millis();   // da um tempo para o sensor responder antes de acusar falha
 #if defined(USE_LCD)
   lcdInit();
 #endif
@@ -583,7 +575,7 @@ void setup() {
   semRain = xSemaphoreCreateCounting(100, 0);
   cfgMutex = xSemaphoreCreateMutex();
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
-  // core 3.x já inicia o watchdog; só troca o tempo e liga o reinício em caso de travamento
+  // core 3.x ja inicia o watchdog; so troca o tempo e liga o reinicio em caso de travamento
   esp_task_wdt_config_t wdt = {.timeout_ms = WDT_TIMEOUT_S * 1000, .idle_core_mask = 0, .trigger_panic = true};
   esp_task_wdt_reconfigure(&wdt);
 #else

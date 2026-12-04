@@ -1,8 +1,8 @@
-"""Simula uma estação ESP32 (telemetria, LWT/status, cmd -> ack). Útil p/ desenvolver sem hardware.
+"""simula uma estacao esp32 (telemetria, lwt/status, cmd -> ack). util p/ desenvolver sem hardware.
 
   python simulate_station.py --host localhost --station rec02 --interval 5
-  IPv6:  python simulate_station.py --host ::1 --station rec02      (ou o IPv6 do PC com o broker)
-  Defeito: python simulate_station.py --falha dht11      (também: pluviometro, lcd; pode repetir)
+  ipv6:  python simulate_station.py --host ::1 --station rec02      (ou o ipv6 do pc com o broker)
+  defeito: python simulate_station.py --falha dht11      (tambem: pluviometro, lcd; pode repetir)
 """
 import argparse
 import json
@@ -72,7 +72,7 @@ def main():
                 "sensors": {"dht11": "erro" if "dht11" in falha else "ok",
                             "pluviometro": "instavel" if "pluviometro" in falha else "ok",
                             "lcd": "ausente" if "lcd" in falha else "ok"},
-                "fault": "dht11" in falha and n >= 2,   # placa entra em modo falha após 3 leituras ruins
+                "fault": "dht11" in falha and n >= 2,   # placa entra em modo falha apos 3 leituras ruins
                 "uptime_s": int(t - t0),
             }
             if "dht11" in falha:
@@ -82,7 +82,7 @@ def main():
             fim = time.time() + cfg["interval_s"]
             while time.time() < fim and not pedido["restart"]:
                 time.sleep(0.1)
-            if pedido["restart"]:   # igual à placa: avisa offline, some uns segundos e volta com config padrão
+            if pedido["restart"]:   # igual a placa: avisa offline, some uns segundos e volta com config padrao
                 print("reiniciando (pedido do dashboard)")
                 c.publish(f"{base}/status", "offline", qos=1, retain=True).wait_for_publish(2)
                 c.disconnect(); c.loop_stop()
