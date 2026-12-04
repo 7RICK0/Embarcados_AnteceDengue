@@ -62,7 +62,7 @@
 // ---- parametros ----
 #define DEFAULT_INTERVAL_S   10
 #define DEFAULT_RAIN_ALERT   10.0f
-#define MM_PER_TIP           0.2f   // placeholder: calibrar com volume conhecido
+#define MM_PER_TIP           0.2f   // mm por bascula do pluviometro (so no wokwi; o devkit usa o potenciometro)
 #define POT_RAIN_MAX_MM      20.0f  // env devkit: potenciometro no maximo = 20 mm no intervalo
 #define RAIN_DEBOUNCE_MS     50
 #define QUEUE_LEN            30     // buffer offline (~5 min a 10 s)
