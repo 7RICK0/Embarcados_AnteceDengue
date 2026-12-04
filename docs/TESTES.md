@@ -3,7 +3,7 @@
 Última atualização: 03/12/2026. Só está marcado como validado o que foi **executado de verdade**. Evidências em `docs/evidencias/`.
 
 ## Validado
-- [x] **Firmware compila** em todos os ambientes (`wokwi`, `wisdom`, `wisdom_pot` e `devkit`), verificado a cada push pelo GitHub Actions, com `espressif32@7.0.1` fixado no `platformio.ini`. A 8.0.0 (out/2026) quebrou o build no CI, por isso a versão fixa.
+- [x] **Firmware compila** nos ambientes `wokwi`, `wisdom`, `wisdom_pot` e `devkit`, verificado a cada push pelo GitHub Actions (o `devkit_ipv6` compila localmente), com `espressif32@7.0.1` fixado no `platformio.ini`. A 8.0.0 (out/2026) quebrou o build no CI, por isso a versão fixa.
 - [x] **Placa física (ESP32 DevKit)**: firmware gravado pela USB (CP210x), inicializa e roda as tarefas do FreeRTOS; LED azul da placa (GPIO2) funcionando como LED de link. Evidência: Figura 2 do relatório do Check Point (`docs/Relatorio_CheckPoint_G15.pdf`).
 - [x] **Backend**: 10 testes unitários (`pytest`) passando, local e no CI (inclui a sincronização do limiar de chuva vindo do `ack`).
 - [x] **Wokwi (VS Code)**: firmware sobe, conecta no Wi-Fi `Wokwi-GUEST` e no broker público `broker.hivemq.com` (`[mqtt] conectado`). Evidência: `wokwi-vscode-mqtt-conectado.png`.
@@ -21,12 +21,15 @@
 ## NÃO validado ainda
 - [ ] Interação manual no Wokwi: apertar o botão de chuva (GPIO27) até passar do limiar e ver o LED vermelho; LED azul fixo com MQTT ok.
 - [ ] `docker-compose.yml` e `docker-compose.ipv6.yml` (Docker Desktop não subiu na máquina de teste).
-- [ ] Mosquitto real (o teste IPv6 usou o broker Python `amqtt` como substituto).
+- [ ] Troca automática de rede Wi-Fi com a placa real (a lógica existe: após 3 falhas com o broker a placa tenta a próxima rede do `secrets.h`). Falta testar com o roteador do celular em 2,4 GHz.
+- [ ] Sensor DHT22 real (o kit do grupo não tem; a montagem usa DHT11).
+- [ ] Alertas por Telegram e e-mail com envio real (só testados com envio simulado; o canal usado é o ntfy).
+- [ ] Env `devkit_ipv6` no CI (compila localmente; o CI compila `wokwi`, `wisdom`, `wisdom_pot` e `devkit`).
+- [x] ~~Mosquitto real~~: validado em 03/12 (ver abaixo).
 - [x] **Montagem na protoboard do DevKit** (DHT11, potenciômetro, semáforo e tela LCD; ver `schematics/LIGACOES.md`). Validado em 03/12, ver abaixo.
-- [ ] Sensor DHT22 real (o kit do grupo ainda não tem; env `devkit_dht` pronto).
 - [x] **Placa física na rede**: Wi-Fi e MQTT com o broker local (IPv4). Validado em 03/12.
 - [x] **MQTT da placa em IPv6** (env `devkit_ipv6`, arduino-esp32 3.1.3). Validado em 03/12, ver abaixo.
-- [ ] Semáforo RGB por nível de risco (pinos R/G da placa ainda sem confirmação).
+- [x] ~~Semáforo RGB da placa Wisdom~~ (substituído: o semáforo atual são 3 LEDs comuns no DevKit, acendendo pelo nível de risco).
 
 ## Problemas abertos na montagem (29/11, placa nova ESP32 DevKit V1 USB-C)
 Teste de bancada em passos (programa separado, fora do repo). Resultado:
@@ -58,7 +61,11 @@ Teste de bancada em passos (programa separado, fora do repo). Resultado:
 - [x] Atraso placa → servidor (média das últimas 30 leituras): ≈ 1,2 s em IPv4 e ≈ 1,3 s em IPv6. Leituras perdidas: 0 de 180 (IPv4) e 0 de 71 (IPv6), sem reinícios do servidor durante a contagem.
 - Observação: a versão mais nova da plataforma pioarduino (61.4.0, "stable") falhou ao instalar dependências no Windows e quebrou o ambiente Python do PlatformIO (reparado). Por isso o `devkit_ipv6` fixa a 53.03.13.
 - [x] Exportação CSV (`/api/export.csv?station=rec01`) abre no Excel.
-- [x] Backend: 23 testes passando.
+- [x] **Mosquitto 2.1.4 oficial** no notebook (`applications/mosquitto/mosquitto-pc.conf`): escutando em `0.0.0.0:1883` e `[::]:1883`; a placa conectou por IPv6 link-local e o servidor por `::1`, com o painel mostrando "IPv6". O `iniciar.bat` usa o Mosquitto quando está instalado e o `amqtt` quando não está.
+- [x] **Aviso pelo ntfy**: com `NTFY_TOPIC` no `.env`, o botão "Mandar aviso de teste" do painel entregou a mensagem no tópico do ntfy (conferido pela API do ntfy.sh). Os testes automáticos não enviam mensagens reais. Falta conferir no app do celular de cada integrante.
+- [x] **Estado "ativo" guardado na placa (NVS)**: depois de "Reiniciar placa" pelo painel, a placa voltou ativa sozinha, sem novo comando.
+- [x] Limites de temperatura (32 °C atenção / 35 °C alto) vêm da placa no `ack` e o painel e o servidor usam os mesmos valores.
+- [x] Backend: 25 testes passando.
 
 ## Medições para o relatório
 | Métrica | Como medir |

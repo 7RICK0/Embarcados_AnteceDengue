@@ -7,7 +7,7 @@ Diagramas em Mermaid (o GitHub desenha direto; para editar, basta mudar o texto)
 ```mermaid
 flowchart LR
   S["DHT11 e potenciômetro"] --> F["ESP32 DevKit<br/>firmware FreeRTOS<br/>calcula o risco"]
-  F --> L["Semáforo RGB<br/>e tela LCD"]
+  F --> L["Semáforo (3 LEDs)<br/>e tela LCD"]
   F == "MQTT por IPv6<br/>(IPv4 se faltar IPv6)" ==> B[("Broker Mosquitto<br/>:1883 no notebook")]
   B == "MQTT por IPv6 (::1)" ==> API["Servidor FastAPI :8000<br/>+ SQLite antecedengue.db"]
   API == "WebSocket e HTTP" ==> D["Painel no navegador"]
