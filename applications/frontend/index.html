@@ -64,7 +64,6 @@
           <dt>Por que chuva e calor?</dt><dd>A chuva enche potes, pneus e calhas, e é ali que o mosquito põe os ovos. O calor faz o ovo virar mosquito mais rápido. Por isso o alerta vem antes dos casos de dengue aparecerem.</dd>
           <dt>Clima para o mosquito</dt><dd>Nota de 0 a 100 que junta temperatura, chuva da última hora e umidade. Quanto mais alta, melhor o tempo está para o mosquito se reproduzir. É uma conta do projeto para facilitar a leitura, não um modelo científico.</dd>
           <dt>Chuva</dt><dd>Na apresentação a chuva é simulada por um botão giratório (potenciômetro): quanto mais girado, mais milímetros. O limite de chuva forte pode ser mudado em Configurações.</dd>
-          <dt>LED de alerta</dt><dd>Luz extra que acende junto com o vermelho e também pode ser ligada pelo painel. A placa do grupo não tem essa luz (o semáforo já faz esse papel), então o botão só funciona em outras placas.</dd>
         </dl>
       </section>
   </div>
@@ -75,8 +74,6 @@
         <div class="row"><input id="iv" type="number" min="2" max="3600" value="10"><button onclick="sendIv()">Aplicar</button></div><p>Em segundos (2 a 3600).</p></div>
       <div class="box"><label for="ra">Limite de alerta de chuva</label>
         <div class="row"><input id="ra" type="number" min="0" step="0.5" value="10"><button onclick="sendRa()">Aplicar</button></div><p>Em mm por leitura. Acima disso o semáforo fica vermelho.</p></div>
-      <div class="box"><label>LED de alerta</label>
-        <div class="row"><button onclick="cmd({led:true},'Ligar o LED de alerta')">Ligar</button><button class="sec" onclick="cmd({led:false},'Desligar o LED de alerta')">Desligar</button></div><p>Só nas placas que têm esse LED.</p></div>
       <div class="box"><label>Reiniciar a placa</label>
         <div class="row"><button class="danger" id="rb" onclick="restart()">Reiniciar</button></div><p>Fica alguns segundos offline e volta com intervalo e limiar padrão (ativada ou desativada, como estava).</p></div>
       <div class="box"><label>Avisos no celular</label>
