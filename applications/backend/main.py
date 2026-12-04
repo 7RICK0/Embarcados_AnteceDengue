@@ -246,7 +246,7 @@ def _on_message(c, userdata, msg):
 
 def start_mqtt():
     global _mqtt
-    _mqtt = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="antecedengue-backend")
+    _mqtt = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"antecedengue-backend-{os.getpid()}")  # nome único: dois servidores no mesmo broker não se derrubam
     if MQTT_USER:
         _mqtt.username_pw_set(MQTT_USER, MQTT_PASS)
     _mqtt.on_connect = _on_connect
